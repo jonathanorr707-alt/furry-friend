@@ -207,12 +207,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,.3);
 }
 .world .sheet .food-grid { max-height: none; }
-/* switch pet + install: small buttons in the top-left corner, under the top bar (home world only) */
-.world .foot {
-  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 66px); left: max(14px, env(safe-area-inset-left, 0px));
-  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px;
+/* top-bar buttons (switch pet, install): pills with icon + word; icon only on narrow screens */
+.tb-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.88); color: #23213D; font-family: var(--display); font-weight: 600; font-size: .9rem; white-space: nowrap;
 }
-.world .foot .switch-btn { font-size: .9rem; padding: 6px 12px; }
+.tb-btn svg { width: 20px; height: 20px; flex: none; stroke: #F2694B; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-install { background: #3AA866; color: #FFFFFF; }
+.tb-install svg { stroke: #FFFFFF; }
 .world .foot .link-btn { color: rgba(60,35,20,.7); }
 .talk-tools { position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); display: flex; justify-content: center; gap: 22px; }
 .big-btn {
@@ -257,7 +259,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   .world .sheet { left: 10px; right: 10px; } .tb-name { display: none; } .big-btn { width: 92px; height: 92px; }
   .nav-arrow { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); transform: none; animation: none !important; }
   .nav-arrow:active { transform: scale(.92); }
-  .world .foot { top: calc(env(safe-area-inset-top, 0px) + 96px); }
+  .tb-btn { width: 38px; padding: 0; justify-content: center; }
+  .tb-btn span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .nav-arrow.next { animation: none; } }
 
@@ -357,6 +360,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       </div>
       <div class="coins" title="מטבעות"><span class="coin"></span><span id="coins">0</span></div>
       <button class="mute" id="muteBtn" aria-label="השתקה"></button>
+      <!-- switch pet + install live in the top bar, so they never cover the game -->
+      <button class="tb-btn" id="resetBtn" aria-label="החלפת חיה" title="החלפת חיה"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>החלפת חיה</span></button>
+      <button class="tb-btn tb-install" id="installBtn" hidden aria-label="התקנה בטלפון" title="התקנה בטלפון"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>התקנה</span></button>
     </div>
     <div class="bubble hide" id="bubble"></div>
     <div class="hud" id="hud" hidden></div>
@@ -366,10 +372,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     </div>
     <section class="sheet" id="sheet" hidden></section>
 
-    <div class="foot" id="foot">
-      <button class="switch-btn install-btn" id="installBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>התקנה</button>
-      <button class="switch-btn" id="resetBtn"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>החלפת חיה</button>
-    </div>
   </section>
 </div>
 
@@ -822,7 +824,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const showNav = !$('gameView').hidden && !game && !drive && !party;
     $('navPrev').hidden = $('navNext').hidden = !showNav;
     $('talkTools').hidden = world !== 'talk' || !!kitchen || !!bath;
-    $('foot').hidden = world !== 'home';
+    $('resetBtn').hidden = world !== 'home';
     $('muteBtn').innerHTML = state.muted
       ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>';

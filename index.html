@@ -282,6 +282,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .bath-meter .bar { flex: 1; height: 14px; background: #E2E7F2; }
 .bath-meter .bar i { transition: width .15s; }
 
+/* fish game */
+.fishg { background: #8FD3F4; }
+#fishCv { display: block; width: 100%; height: 100%; touch-action: none; }
+.fish-ico { fill: #4C9FE6 !important; stroke: #2F6FB0 !important; }
+.drive-chip.lives { color: #E8455A; letter-spacing: 2px; }
+.fish-pedal { background: #4C9FE6; }
+.fish-pedal.left { left: max(20px, env(safe-area-inset-left, 0px)); }
+.fish-pedal.right { right: max(20px, env(safe-area-inset-right, 0px)); }
+.fish-coins { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 600; font-size: 1.1rem; color: #23213D; }
+
 /* kitchen */
 .kitchen { background: #FFF1D6; }
 #kitchenCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
@@ -409,6 +419,29 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     <div class="k-card">
       <div class="sheet-head"><h2>מה נאכל?</h2><button class="close" id="kMenuClose">סגירה</button></div>
       <div class="items food-grid" id="kItems"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== fish-catching game ===== -->
+<div class="bath fishg" id="fishg" hidden dir="rtl">
+  <canvas id="fishCv" aria-label="תפיסת דגים. מזיזים את החיה עם החצים או עם האצבע ותופסים את הדגים שנופלים"></canvas>
+  <div class="bath-top">
+    <button class="bath-x" id="fishClose" aria-label="יציאה מהמשחק"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="drive-chip"><svg class="fish-ico" viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/></svg><span id="fishCount">0</span></div>
+    <div class="drive-chip lives" id="fishLives">♥♥♥</div>
+  </div>
+  <button class="pedal fish-pedal left" id="fishLeft" aria-label="שמאלה"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="pedal fish-pedal right" id="fishRight" aria-label="ימינה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="drive-end" id="fishEnd" hidden>
+    <div class="drive-card">
+      <h2 id="fishEndTitle">נגמרו הלבבות</h2>
+      <div class="drive-chip big"><svg class="fish-ico" viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/></svg><span id="fishEndCount">0</span></div>
+      <div class="fish-coins" id="fishEndCoins"></div>
+      <div class="drive-btns">
+        <button class="primary" id="fishAgain" aria-label="עוד פעם"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>עוד פעם</button>
+        <button class="close" id="fishHome" aria-label="חזרה לחצר"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>לחצר</button>
+      </div>
     </div>
   </div>
 </div>
@@ -821,7 +854,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const v = Math.round(state[k]), bar = $('b-' + k);
       bar.style.width = v + '%'; bar.className = v < 25 ? 'bad' : v < 50 ? 'warn' : '';
     }
-    const showNav = !$('gameView').hidden && !game && !drive && !party;
+    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg;
     $('navPrev').hidden = $('navNext').hidden = !showNav;
     $('talkTools').hidden = world !== 'talk' || !!kitchen || !!bath;
     $('resetBtn').hidden = world !== 'home';
@@ -1306,7 +1339,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const TALK_COLORS = ['#7ED9A0', '#B79CF0', '#FF9EC4', '#8ECDF5', '#FFD27A', '#FFA98A'];
   let world = 'home', talkColor = 0, switching = false, clinic = null;
   function goWorld(dir) {
-    if (switching || game || drive || party) return;
+    if (switching || game || drive || party || fishg) return;
     const i = (WORLDS.indexOf(world) + dir + WORLDS.length) % WORLDS.length;
     switching = true; $('fade').classList.add('on'); sfx.pop();
     setTimeout(() => { enterWorld(WORLDS[i]); $('fade').classList.remove('on'); setTimeout(() => (switching = false), 200); }, 190);
@@ -1676,6 +1709,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     } else if (world === 'yard') {
       const Y = yardLayout();
       if (Math.hypot(x - Y.sign.x, y - Y.sign.y) < 55) { startStarGame(); return; }
+      if (Math.hypot(x - Y.bucket.x, y - (Y.bucket.y - 30)) < 50) { if (canPlay()) { closeSheet(); openFish(); } return; }
       if (Math.abs(x - Y.car.x) < 70 && Math.abs(y - Y.car.y + 20) < 50) { if (canPlay()) { closeSheet(); openDrive(); update(); } return; }
     } else if (world === 'clinic' && clinic) {
       const T = clinicTools();
@@ -2152,6 +2186,144 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     c.globalAlpha = 1;
   }
 
+  // ================= fish-catching game =================
+  // The pet stands on the grass; fish fall from the sky. Move with the arrow buttons, the keyboard arrows, or by dragging.
+  // Every fish = 1 coin (a golden fish = 5). A fish that hits the ground costs a heart; 3 hearts and the game is over.
+  const fcv = $('fishCv'), fctx = fcv.getContext('2d');
+  let fishg = null;
+  const FISH = { SPEED: 420, LIVES: 3, GOLD_CHANCE: .08 };
+  function fishLayout() {
+    const dpr = window.devicePixelRatio || 1, cw = fcv.clientWidth, ch = fcv.clientHeight;
+    const k = Math.max(.9, Math.min(2.6, Math.min(cw / 400, ch / 470)));
+    fcv.width = Math.round(cw * dpr); fcv.height = Math.round(ch * dpr); fctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    fishg.w = cw / k; fishg.h = ch / k; fishg.k = k;
+  }
+  function openFish() {
+    audio();
+    fishg = { x: 0, left: false, right: false, target: null, items: [], spawn: .6, t: 0, caught: 0, coins: 0, lives: FISH.LIVES, over: 0, parts: [], chompUntil: 0, sadUntil: 0 };
+    $('fishg').hidden = false; $('fishEnd').hidden = true; document.body.style.overflow = 'hidden';
+    fishLayout(); fishg.x = fishg.w / 2;
+    fishHud(); update();
+  }
+  function closeFish() { $('fishg').hidden = true; fishg = null; update(); }
+  function fishHud() {
+    $('fishCount').textContent = fishg.caught;
+    $('fishLives').textContent = '♥'.repeat(Math.max(0, fishg.lives)) + '♡'.repeat(Math.max(0, FISH.LIVES - fishg.lives));
+  }
+  $('fishClose').onclick = () => { if (fishg && !fishg.over) finishFish(); closeFish(); };
+  $('fishHome').onclick = closeFish;
+  $('fishAgain').onclick = () => { if (state.energy < 15) { closeFish(); say('אני עייף מדי. אולי קודם לישון?'); return; } openFish(); };
+  window.addEventListener('resize', () => { if (fishg) fishLayout(); });
+  // controls
+  function bindHold(el, key) {
+    const on = e => { e.preventDefault(); if (fishg) fishg[key] = true; el.classList.add('down'); audio(); };
+    const off = () => { if (fishg) fishg[key] = false; el.classList.remove('down'); };
+    el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  bindHold($('fishLeft'), 'left'); bindHold($('fishRight'), 'right');
+  window.addEventListener('keydown', e => {
+    if (!fishg) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { fishg.left = true; e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { fishg.right = true; e.preventDefault(); }
+    if (e.key === 'Escape') $('fishClose').click();
+  });
+  window.addEventListener('keyup', e => {
+    if (!fishg) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') fishg.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') fishg.right = false;
+  });
+  // drag anywhere: the pet runs toward the finger
+  const fishPointer = e => { if (!fishg || fishg.over) return; const r = fcv.getBoundingClientRect(); fishg.target = (e.clientX - r.left) / fishg.k; };
+  fcv.addEventListener('pointerdown', e => { fcv.setPointerCapture(e.pointerId); fishPointer(e); });
+  fcv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') fishPointer(e); });
+  fcv.addEventListener('pointerup', () => { if (fishg) fishg.target = null; });
+  fcv.addEventListener('pointercancel', () => { if (fishg) fishg.target = null; });
+
+  function finishFish() {
+    const F = fishg; F.over = nowS();
+    state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + Math.floor(F.caught / 2)));
+    update();
+    $('fishEndTitle').textContent = F.caught >= 25 ? 'וואו! אלוף הדגים!' : F.caught >= 10 ? 'כל הכבוד!' : 'נגמרו הלבבות';
+    $('fishEndCount').textContent = F.caught;
+    $('fishEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
+    $('fishEndCoins').append(coin, document.createTextNode(`+${F.coins} מטבעות`));
+    animalCall();
+  }
+  function drawFishItem(c, x, y, rot, gold, s = 1) {
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s);
+    const body = gold ? '#F5C030' : '#6FA8DC', fin = gold ? '#E09A1F' : '#4C86C6';
+    if (gold) { c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,220,120,.35)'; circ(c, 0, 0, 26); c.globalCompositeOperation = 'source-over'; }
+    c.fillStyle = body; ell(c, -3, 0, 18, 10);
+    c.fillStyle = fin; c.beginPath(); c.moveTo(12, 0); c.lineTo(24, -10); c.lineTo(24, 10); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-6, -8); c.lineTo(2, -15); c.lineTo(6, -8); c.closePath(); c.fill();
+    c.fillStyle = '#FFFFFF'; circ(c, -12, -2, 3.4); c.fillStyle = '#23213D'; circ(c, -12, -2, 1.8);
+    c.restore();
+  }
+  function drawFishGame(dt, time) {
+    const F = fishg, c = fctx, w = F.w, h = F.h, g = h * .86;
+    // sky, sun, clouds, grass
+    const sky = c.createLinearGradient(0, 0, 0, g); sky.addColorStop(0, '#7EC8EE'); sky.addColorStop(1, '#E2F5FA');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#FFE48A'; circ(c, w * .85, h * .16, 26);
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    for (let i = 0; i < 4; i++) { const cx = ((time * (8 + i * 4) + i * 240) % (w + 160)) - 80, cy = h * (.14 + (i % 2) * .1); ell(c, cx, cy, 36, 12); ell(c, cx + 18, cy - 8, 22, 13); }
+    c.fillStyle = '#9DD39A'; c.fillRect(0, g, w, h - g);
+    c.fillStyle = '#84C080'; for (let x = 10; x < w; x += 34) ell(c, x, g + 14 + (x % 3) * 5, 6, 3);
+    const sc = .9 + .25 * growScale(ageDay()), u = 46 * sc;
+    if (!F.over) {
+      F.t += dt;
+      const d = Math.min(1, F.t / 60); // gets faster over one minute
+      // move
+      let dir = (F.right ? 1 : 0) - (F.left ? 1 : 0);
+      if (F.target != null && Math.abs(F.target - F.x) > 6) dir = Math.sign(F.target - F.x);
+      F.moving = dir !== 0;
+      F.x = Math.max(u, Math.min(w - u, F.x + dir * FISH.SPEED * dt));
+      // new fish
+      F.spawn -= dt;
+      if (F.spawn <= 0) {
+        F.spawn = 1.05 - .55 * d + Math.random() * .3;
+        F.items.push({ x: 30 + Math.random() * (w - 60), y: -30, vy: 110 + 190 * d + Math.random() * 40, rot: Math.random() * 6, rs: (Math.random() - .5) * 3, gold: Math.random() < FISH.GOLD_CHANCE });
+      }
+      // fall, catch, miss
+      const mouthY = g - u * 1.5;
+      for (const it of F.items) {
+        it.y += it.vy * dt; it.rot += it.rs * dt;
+        if (!it.done && Math.abs(it.x - F.x) < u * 1.05 && it.y > g - u * 2.7 && it.y < g - u * .5) {
+          it.done = true; const val = it.gold ? 5 : 1;
+          F.caught++; F.coins += val; state.coins += val; state.hunger = clamp(state.hunger + 2);
+          F.chompUntil = time + .35; sfx.coin(); if (it.gold) sfx.tada();
+          for (let i = 0; i < (it.gold ? 16 : 8); i++) F.parts.push({ x: F.x, y: mouthY, vx: (Math.random() - .5) * 220, vy: -60 - Math.random() * 160, life: 1, type: 'spark', col: it.gold ? '#FFD166' : '#BFE6FF' });
+          fishHud();
+        } else if (!it.done && it.y > g + 8) {
+          it.done = true; F.lives--; F.sadUntil = time + .8;
+          const a = audio(); if (a) tone(220, a.currentTime, .3, 'triangle', .1, .5);
+          for (let i = 0; i < 6; i++) F.parts.push({ x: it.x, y: g + 4, vx: (Math.random() - .5) * 120, vy: -40 - Math.random() * 60, life: .8, type: 'drop', col: '#7CC3F5' });
+          fishHud();
+          if (F.lives <= 0) finishFish();
+        }
+      }
+      F.items = F.items.filter(it => !it.done && it.y < h + 40);
+    } else if ($('fishEnd').hidden && time - F.over > .9) $('fishEnd').hidden = false;
+    // fish
+    for (const it of F.items) drawFishItem(c, it.x, it.y, Math.sin(it.rot) * .5 + Math.PI / 2 * .2, it.gold);
+    // the pet: mouth opens when a fish is close
+    const near = F.items.some(it => Math.abs(it.x - F.x) < u * 1.3 && it.y > g - u * 4 && it.y < g - u * .5);
+    drawAnimal(c, F.x, g, {
+      animal: state.animal, color: state.color, scale: sc, stage: stageIdx(ageDay()), time, mood: time < F.sadUntil ? 20 : 90,
+      sleeping: false, sick: false, clean: state.clean, happy: state.happy, wear: state.wear,
+      eating: !F.over && (time < F.chompUntil || near), blink: F.over ? true : time % 4 < .14,
+      bob: F.moving && !F.over ? Math.abs(Math.sin(time * 14)) * 5 : 0, breath: Math.sin(time * 2.6) * .025,
+    });
+    // particles
+    F.parts = F.parts.filter(q => (q.life -= dt * 1.3) > 0);
+    for (const q of F.parts) {
+      q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; c.globalAlpha = Math.min(1, q.life * 1.5);
+      if (q.type === 'spark') star(c, q.x, q.y, 6, q.col); else { c.fillStyle = q.col; ell(c, q.x, q.y, 2.5, 5); }
+    }
+    c.globalAlpha = 1;
+  }
+
   // ================= car game =================
   // The car is two wheels joined by a rod (verlet physics). Gas drives forward and, in the air, tips the nose up;
   // brake slows down and tips the nose down. If the roof or the pet's head touches the ground, the car has flipped.
@@ -2516,7 +2688,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
 
   // ---- yard world: outside, with the games
-  function yardLayout() { const g = groundY(); return { sign: { x: Math.max(70, W * .2), y: g - 70 }, car: { x: Math.min(W - 80, W * .8), y: g + 4 } }; }
+  function yardLayout() { const g = groundY(); return { sign: { x: Math.max(70, W * .16), y: g - 70 }, bucket: { x: Math.max(150, W * .33), y: g - 4 }, car: { x: Math.min(W - 80, W * .82), y: g + 4 } }; }
   function drawYard(time) {
     const g = groundY();
     const sky = ctx.createLinearGradient(0, 0, 0, g); sky.addColorStop(0, '#A9D8EA'); sky.addColorStop(1, '#E4F4F1');
@@ -2541,10 +2713,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = '#8A5A3B'; ctx.fillRect(Y.sign.x - 4, Y.sign.y, 8, g - Y.sign.y);
     rrect(ctx, Y.sign.x - 42, Y.sign.y - 42, 84, 66, 10, '#C98A57');
     star(ctx, Y.sign.x, Y.sign.y - 9, 24 + Math.sin(time * 4) * 2, '#FFC93C');
+    // fish bucket (fish-catching game)
+    const bx = Y.bucket.x, by = Y.bucket.y;
+    drawFishItem(ctx, bx - 8, by - 44 + Math.sin(time * 3) * 3, -.5, false, .9); drawFishItem(ctx, bx + 10, by - 40 + Math.sin(time * 3 + 1) * 3, .4, true, .8);
+    poly(ctx, [[bx - 30, by - 36], [bx + 30, by - 36], [bx + 22, by], [bx - 22, by]], '#4C9FE6');
+    ctx.fillStyle = '#3B82C4'; ctx.fillRect(bx - 30, by - 38, 60, 7);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx - 24, by - 24, 48, 4);
     // the car
     drawCar(ctx, Y.car.x, Y.car.y - 22, 0, .9, 0, 0, { empty: true });
-    // hints: alternate between the two games
-    if ($('sheet').hidden) { if (Math.floor(time / 2) % 2) hintRing(ctx, Y.sign.x, Y.sign.y - 9, 50, time); else hintRing(ctx, Y.car.x, Y.car.y - 30, 58, time); }
+    // hints: take turns between the three games
+    if ($('sheet').hidden) {
+      const k = Math.floor(time / 2) % 3;
+      if (k === 0) hintRing(ctx, Y.sign.x, Y.sign.y - 9, 50, time); else if (k === 1) hintRing(ctx, bx, by - 30, 48, time); else hintRing(ctx, Y.car.x, Y.car.y - 30, 58, time);
+    }
   }
 
   // ---- clinic world: like the school nurse's room
@@ -2773,6 +2954,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (party && !party.ending) { drawParty(dt, time); requestAnimationFrame(frame); return; }
     if (bath) { drawBath(dt, time); requestAnimationFrame(frame); return; }
     if (drive) { drawDrive(dt, time); requestAnimationFrame(frame); return; }
+    if (fishg) { drawFishGame(dt, time); requestAnimationFrame(frame); return; }
     if (kitchen) { drawKitchen(dt, time); requestAnimationFrame(frame); return; }
     if (!$('chooseView').hidden) drawPreviews(time);
     if (state && !$('gameView').hidden) {

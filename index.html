@@ -207,7 +207,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,.3);
 }
 .world .sheet .food-grid { max-height: none; }
-.world .foot { position: absolute; z-index: 4; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); left: 0; right: 0; }
+/* switch pet + install: small buttons in the top-left corner, under the top bar (home world only) */
+.world .foot {
+  position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 66px); left: max(14px, env(safe-area-inset-left, 0px));
+  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px;
+}
+.world .foot .switch-btn { font-size: .9rem; padding: 6px 12px; }
 .world .foot .link-btn { color: rgba(60,35,20,.7); }
 .talk-tools { position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); display: flex; justify-content: center; gap: 22px; }
 .big-btn {
@@ -252,7 +257,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   .world .sheet { left: 10px; right: 10px; } .tb-name { display: none; } .big-btn { width: 92px; height: 92px; }
   .nav-arrow { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); transform: none; animation: none !important; }
   .nav-arrow:active { transform: scale(.92); }
-  .world .foot { bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); }
+  .world .foot { top: calc(env(safe-area-inset-top, 0px) + 96px); }
 }
 @media (prefers-reduced-motion: reduce) { .nav-arrow.next { animation: none; } }
 
@@ -362,7 +367,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     <section class="sheet" id="sheet" hidden></section>
 
     <div class="foot" id="foot">
-      <button class="link-btn" id="skipDay">לדלג יום קדימה (לבדיקה)</button>
       <button class="switch-btn install-btn" id="installBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>התקנה</button>
       <button class="switch-btn" id="resetBtn"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>החלפת חיה</button>
     </div>
@@ -1489,7 +1493,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     $('hud').hidden = false; $('hud').textContent = ''; update();
   };
   $('muteBtn').onclick = () => { state.muted = !state.muted; if (state.muted) { try { speechSynthesis.cancel(); } catch (e) {} if (tts) tts.stop().catch(() => {}); } update(); };
-  $('skipDay').onclick = () => { state.lastPlayDay = 'test'; checkBirthday(); update(); };
   // switch pet: one tap goes straight to the choose screen; the current pet is saved and "back" returns to it
   $('resetBtn').onclick = () => {
     if (bath) closeBath(false); if (kitchen) closeKitchen();

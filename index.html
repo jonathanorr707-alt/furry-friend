@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* choose screen */
-.animals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.animals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .animal-card {
   background: var(--surface); border: 3px solid var(--line); border-radius: 20px; padding: 8px 8px 12px;
   display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
@@ -305,6 +305,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .fish-pedal.right { right: max(20px, env(safe-area-inset-right, 0px)); }
 .fish-coins { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 600; font-size: 1.1rem; color: #23213D; }
 
+/* dragon flying game */
+.flyg { background: #3B2B5E; }
+#flyCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+
 /* kitchen */
 .kitchen { background: #FFF1D6; }
 #kitchenCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
@@ -459,6 +463,26 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   </div>
 </div>
 
+<!-- ===== dragon flying game ===== -->
+<div class="bath flyg" id="flyg" hidden dir="rtl">
+  <canvas id="flyCv" aria-label="משחק תעופה. מחזיקים את האצבע כדי שהדרקון יעלה, משחררים כדי שירד, ועוברים בין המגדלים"></canvas>
+  <div class="bath-top">
+    <button class="bath-x" id="flyClose" aria-label="יציאה מהמשחק"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="drive-chip"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg><span id="flyScore">0</span></div>
+  </div>
+  <div class="drive-end" id="flyEnd" hidden>
+    <div class="drive-card">
+      <h2 id="flyEndTitle">אוי! התנגשנו</h2>
+      <div class="drive-chip big"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg><span id="flyEndScore">0</span></div>
+      <div class="fish-coins" id="flyEndCoins"></div>
+      <div class="drive-btns">
+        <button class="primary" id="flyAgain" aria-label="עוד פעם"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>עוד פעם</button>
+        <button class="close" id="flyHome" aria-label="חזרה לחצר"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>לחצר</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== car game ===== -->
 <div class="bath drive" id="drive" hidden dir="rtl">
   <canvas id="driveCv" aria-label="נסיעה ברכב. גז ימינה, ברקס שמאלה. אוספים כוכבים ולא מתהפכים"></canvas>
@@ -501,6 +525,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
               stages: ['ארנבון קטן', 'ארנב צעיר', 'ארנב בוגר'], sound: 'סניף סניף!', base: 700 },
     parrot: { label: 'תוכי',  name: 'קוקו', colors: ['#56C26A', '#4C9FE6', '#E8574F'], food: 'seeds', foodName: 'גרעינים',
               stages: ['גוזל', 'תוכי צעיר', 'תוכי בוגר'], sound: 'קרררע!', base: 620 },
+    dragon: { label: 'דרקון', name: 'גחלת', colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: 'פלפל חריף',
+              stages: ['דרקון תינוק', 'דרקון צעיר', 'דרקון בוגר'], sound: 'רואאר!', base: 240 },
   };
   const TREATS = [
     { id: 'cookie',   name: 'עוגייה', price: 3,  hunger: 12, happy: 10 },
@@ -676,11 +702,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const kind = state.animal;
     const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
     f.type = kind === 'parrot' ? 'bandpass' : 'lowpass';
-    f.frequency.value = kind === 'dog' ? 900 : kind === 'parrot' ? freq * 2 : 3000;
+    f.frequency.value = kind === 'dog' ? 900 : kind === 'parrot' ? freq * 2 : kind === 'dragon' ? 1100 : 3000;
     const p = o.frequency;
     if (kind === 'cat') { o.type = 'triangle'; p.setValueAtTime(freq * .85, start); p.linearRampToValueAtTime(freq * 1.18, start + dur * .4); p.linearRampToValueAtTime(freq * .8, start + dur); }
     else if (kind === 'dog') { o.type = 'square'; p.setValueAtTime(freq, start); p.exponentialRampToValueAtTime(freq * .6, start + dur); }
     else if (kind === 'rabbit') { o.type = 'sine'; p.setValueAtTime(freq * 1.1, start); p.linearRampToValueAtTime(freq * 1.25, start + dur); }
+    else if (kind === 'dragon') { o.type = 'sawtooth'; p.setValueAtTime(freq * 1.25, start); p.linearRampToValueAtTime(freq * 1.4, start + dur * .3); p.exponentialRampToValueAtTime(freq * .65, start + dur); } // a little roar
     else { o.type = 'sawtooth'; p.setValueAtTime(freq * .9, start); p.exponentialRampToValueAtTime(freq * 1.4, start + dur); }
     const vol = kind === 'dog' ? .09 : .16;
     g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(vol, start + .03); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
@@ -871,7 +898,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const v = Math.round(state[k]), bar = $('b-' + k);
       bar.style.width = v + '%'; bar.className = v < 25 ? 'bad' : v < 50 ? 'warn' : '';
     }
-    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg;
+    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg && !flyg;
     $('navPrev').hidden = $('navNext').hidden = !showNav;
     $('talkTools').hidden = world !== 'talk' || !!kitchen || !!bath;
     $('resetBtn').hidden = world !== 'home';
@@ -975,6 +1002,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       skewer() { L([[-18, 14], [18, -14]], '#C9A77B', 2); const cols = ['#8A4B2A', '#E2473F', '#8A4B2A', '#6BBF4E', '#8A4B2A']; cols.forEach((col, i) => { const t = -12 + i * 6; E(t, -t * .78, 4.5, 4.5, col); }); },
       steak() { plate(); P([[-15, 2], [-12, -9], [2, -11], [14, -6], [15, 4], [6, 9], [-8, 9]], '#8A3B24'); L([[-10, -6], [-3, -9]], '#5E2416', 2.5); L([[-8, 4], [4, -8]], '#5E2416', 2.5); L([[2, 6], [11, -3]], '#5E2416', 2.5); L([[-14, 2], [-12, -8], [0, -10]], '#F2E2D0', 2); },
       lobster() { E(0, 2, 7, 11, '#E0452E'); for (const k of [-1, 1]) { L([[k * 5, -6], [k * 12, -12]], '#C9321F', 3); E(k * 14, -15, 5, 4, '#E0452E', k * .5); L([[k * 3, -10], [k * 8, -19]], '#C9321F', 1); } P([[-5, 11], [5, 11], [7, 17], [-7, 17]], '#C9321F'); C(-3, -6, 1.5, '#1F1F1F'); C(3, -6, 1.5, '#1F1F1F'); },
+      chili() { c.fillStyle = '#E2373F'; c.beginPath(); c.moveTo(-15, -5); c.quadraticCurveTo(0, -13, 13, -4); c.quadraticCurveTo(9, 9, -12, 15); c.quadraticCurveTo(-3, 3, -15, -5); c.fill(); E(-2, -6, 7, 2, 'rgba(255,255,255,.45)', -.3); E(13, -6, 4.5, 3.5, '#3E9C46'); L([[14, -8], [19, -15]], '#3E9C46', 3); },
       chococake() { E(0, 8, 16, 5, '#5B3422'); R(-16, -6, 32, 14, '#6B3D26'); E(0, -6, 16, 5, '#7A4A2E'); for (const x of [-10, -3, 4, 11]) C(x, -8, 2.6, '#FFF4E6'); C(0, -13, 3.5, '#E2373F'); L([[0, -16], [2, -19]], '#3E9C46', 1.2); R(-16, 0, 32, 2, '#FFF4E6'); },
       feast() { E(0, 9, 20, 7, '#D8DEE5'); E(0, 8, 17, 5, '#F0F3F7'); E(-8, 2, 7, 6, '#C9782F', -.4); R(-3, 3, 6, 3, '#F5ECE0', 1); for (const [x, y] of [[6, 2], [9, 2], [7.5, -1], [12, 1]]) C(x, y, 2.5, '#7B4BB5'); P([[0, -2], [8, -2], [4, -12]], '#F7C844'); C(4, -13, 2, '#E2373F'); P([[-14, -14], [-4, -14], [-6, -8], [-12, -8]], '#F5C030'); P([[-14, -14], [-12, -19], [-9, -15], [-6, -19], [-4, -14]], '#F5C030'); },
     };
@@ -1000,6 +1028,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (back) drawBackItem(c, G, back, t);
     let F; // face geometry
     if (o.animal === 'parrot') F = drawParrot(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'dragon') F = drawDragon(c, u, t, o, col, dark, light, hs);
     else F = drawMammal(c, u, t, o, col, dark, light, hs);
     drawFace(c, F, o);
     drawDirt(c, F, o, u, t);
@@ -1064,6 +1093,52 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       for (const k of [-1, 1]) for (const dy of [-.04, .08]) { c.beginPath(); c.moveTo(k * hr * .42, hy + hr * (.3 + dy)); c.lineTo(k * hr * 1.05, hy + hr * (.22 + dy * 2)); c.stroke(); }
     }
     return { a, hr, hy, ex: hr * .38, ey: hy - hr * .1, my: hy + hr * .42, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // the dragon: same body shape as the cat/dog/rabbit (so clothes fit), plus wings, horns, a spiky tail and a snout
+  function drawDragon(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55;
+    const belly = mix(o.color, '#FFE3B0', .62), horn = '#F6EBD4';
+    const flap = o.flap ? Math.sin(t * 20) * .55 : Math.sin(t * 2) * .1;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // wings (behind everything)
+    for (const k of [-1, 1]) {
+      c.save(); c.translate(k * u * .35, -u * 1.05); c.rotate(k * (-.15 + flap));
+      c.fillStyle = dark;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(k * u * 1.1, -u * .75); c.lineTo(k * u * 1.15, -u * .05); c.lineTo(k * u * .8, u * .2); c.lineTo(k * u * .45, u * .3); c.closePath(); c.fill();
+      c.fillStyle = shade(o.color, 25); c.globalAlpha = .55;
+      c.beginPath(); c.moveTo(k * u * .08, 0); c.lineTo(k * u * 1.0, -u * .6); c.lineTo(k * u * 1.0, -u * .05); c.lineTo(k * u * .7, u * .15); c.lineTo(k * u * .42, u * .22); c.closePath(); c.fill();
+      c.globalAlpha = 1;
+      c.strokeStyle = dark; c.lineWidth = Math.max(1.5, u * .05);
+      for (const [x2, y2] of [[1.15, -.05], [.8, .2]]) { c.beginPath(); c.moveTo(0, 0); c.lineTo(k * u * x2, u * y2); c.stroke(); }
+      c.restore();
+    }
+    // tail with a spade tip
+    const sw = Math.sin(t * 2.4) * .12;
+    c.strokeStyle = col; c.lineWidth = u * .22;
+    c.beginPath(); c.moveTo(u * .5, -u * .35); c.quadraticCurveTo(u * 1.3, -u * .3, u * (1.25 + sw), -u * .95); c.stroke();
+    c.fillStyle = dark; c.save(); c.translate(u * (1.25 + sw), -u * .95); c.rotate(-.5 + sw);
+    c.beginPath(); c.moveTo(0, -u * .28); c.lineTo(u * .18, 0); c.lineTo(0, u * .08); c.lineTo(-u * .18, 0); c.closePath(); c.fill(); c.restore();
+    // body + striped belly
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .7);
+    c.fillStyle = belly; ell(c, 0, -u * .6, u * .42, u * .46);
+    c.strokeStyle = shade(o.color, -20); c.globalAlpha = .35; c.lineWidth = Math.max(1, u * .04);
+    for (let i = 0; i < 4; i++) { const yy = -u * (.95 - i * .15); c.beginPath(); c.moveTo(-u * .32, yy); c.quadraticCurveTo(0, yy + u * .06, u * .32, yy); c.stroke(); }
+    c.globalAlpha = 1;
+    // feet with little claws
+    c.fillStyle = shade(o.color, -18); ell(c, -u * .36, -u * .07, u * .24, u * .13); ell(c, u * .36, -u * .07, u * .24, u * .13);
+    c.fillStyle = horn; for (const k of [-1, 1]) for (const dx of [-.1, 0, .1]) circ(c, k * u * .36 + dx * u, -u * .01, u * .035);
+    // little back spikes peeking over the shoulders
+    c.fillStyle = dark; for (const k of [-1, 1]) poly(c, [[k * u * .45, -u * 1.22], [k * u * .62, -u * 1.42], [k * u * .64, -u * 1.12]], dark);
+    // horns
+    for (const k of [-1, 1]) poly(c, [[k * hr * .32, hy - hr * .72], [k * hr * .78, hy - hr * 1.38], [k * hr * .62, hy - hr * .62]], horn);
+    // ear fins
+    for (const k of [-1, 1]) poly(c, [[k * hr * .95, hy - hr * .25], [k * hr * 1.38, hy - hr * .45], [k * hr * 1.0, hy + hr * .15]], dark);
+    // head + snout + nostrils
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.06, hr * .96);
+    c.fillStyle = belly; ell(c, 0, hy + hr * .36, hr * .52, hr * .34);
+    c.fillStyle = shade(o.color, -60); ell(c, -hr * .13, hy + hr * .24, hr * .05, hr * .035); ell(c, hr * .13, hy + hr * .24, hr * .05, hr * .035);
+    return { a: 'dragon', hr, hy, ex: hr * .38, ey: hy - hr * .12, my: hy + hr * .5, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
   }
 
   function drawParrot(c, u, t, o, col, dark, light, hs) {
@@ -1363,7 +1438,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const TALK_COLORS = ['#7ED9A0', '#B79CF0', '#FF9EC4', '#8ECDF5', '#FFD27A', '#FFA98A'];
   let world = 'home', talkColor = 0, switching = false, clinic = null;
   function goWorld(dir) {
-    if (switching || game || drive || party || fishg) return;
+    if (switching || game || drive || party || fishg || flyg) return;
     const i = (WORLDS.indexOf(world) + dir + WORLDS.length) % WORLDS.length;
     switching = true; $('fade').classList.add('on'); sfx.pop();
     setTimeout(() => { enterWorld(WORLDS[i]); $('fade').classList.remove('on'); setTimeout(() => (switching = false), 200); }, 190);
@@ -1736,7 +1811,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const Y = yardLayout();
       if (Math.hypot(x - Y.sign.x, y - Y.sign.y) < 55) { startStarGame(); return; }
       if (Math.hypot(x - Y.bucket.x, y - (Y.bucket.y - 30)) < 50) { if (canPlay()) { closeSheet(); openFish(); } return; }
-      if (Math.abs(x - Y.car.x) < 70 && Math.abs(y - Y.car.y + 20) < 50) { if (canPlay()) { closeSheet(); openDrive(); update(); } return; }
+      if (Math.abs(x - Y.car.x) < 70 && Math.abs(y - Y.car.y + 20) < (state.animal === 'dragon' ? 90 : 50)) {
+        if (canPlay()) { closeSheet(); if (state.animal === 'dragon') openFly(); else openDrive(); update(); }
+        return;
+      }
     } else if (world === 'clinic' && clinic) {
       const T = clinicTools();
       for (const k of ['spoon', 'thermo']) if (Math.hypot(x - T[k].x, y - T[k].y) < 40) {
@@ -2271,6 +2349,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     dog:    { type: 'bone',   name: 'עצמות',    champ: 'וואו! אלוף העצמות!' },
     rabbit: { type: 'carrot', name: 'גזרים',    champ: 'וואו! אלוף הגזרים!' },
     parrot: { type: 'seeds',  name: 'גרעינים',  champ: 'וואו! אלוף הגרעינים!' },
+    dragon: { type: 'chili',  name: 'פלפלים',   champ: 'וואו! אלוף הפלפלים החריפים!' },
   };
   const fallInfo = () => FALL_ITEMS[state.animal] || FALL_ITEMS.cat;
   // one falling thing; a golden one glows and sparkles
@@ -2425,6 +2504,126 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (q.type === 'spark') star(c, q.x, q.y, 6, q.col); else { c.fillStyle = q.col; ell(c, q.x, q.y, 2.5, 5); }
     }
     c.globalAlpha = 1;
+  }
+
+  // ================= dragon flying game =================
+  // Castle towers come from the right with a gap between the top and bottom part. Hold to fly up, let go to fall.
+  // Each tower passed = 1 point and 1 coin. Touching a tower, the ground or the sky ends the game.
+  const flcv = $('flyCv'), flctx = flcv.getContext('2d');
+  let flyg = null;
+  const FLY = { GRAV: 950, LIFT: 1900, MAX_UP: 360, MAX_DOWN: 460, SPEED: 150, SPEED_MAX: 250, GAP: 200, GAP_MIN: 140, SPACING: 240, TOWER: 62 };
+  function flyLayout() {
+    const dpr = window.devicePixelRatio || 1, cw = flcv.clientWidth, ch = flcv.clientHeight;
+    const k = Math.max(.9, Math.min(2.6, Math.min(cw / 400, ch / 470)));
+    flcv.width = Math.round(cw * dpr); flcv.height = Math.round(ch * dpr); flctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    flyg.w = cw / k; flyg.h = ch / k;
+  }
+  function openFly() {
+    audio();
+    flyg = { y: 0, vy: 0, holding: false, started: false, walls: [], score: 0, over: 0, parts: [], t: 0 };
+    $('flyg').hidden = false; $('flyEnd').hidden = true; document.body.style.overflow = 'hidden';
+    flyLayout(); flyg.y = flyg.h * .42; flyg.x = Math.max(90, flyg.w * .28);
+    $('flyScore').textContent = '0'; update();
+  }
+  function closeFly() { $('flyg').hidden = true; flyg = null; update(); }
+  $('flyClose').onclick = () => { if (flyg && !flyg.over && flyg.started) finishFly(); closeFly(); };
+  $('flyHome').onclick = closeFly;
+  $('flyAgain').onclick = () => { if (state.energy < 15) { closeFly(); say('אני עייף מדי. אולי קודם לישון?'); return; } openFly(); };
+  window.addEventListener('resize', () => { if (flyg) flyLayout(); });
+  const flyPress = on => { if (!flyg || flyg.over) return; flyg.holding = on; if (on) { flyg.started = true; audio(); } };
+  flcv.addEventListener('pointerdown', e => { e.preventDefault(); flcv.setPointerCapture(e.pointerId); flyPress(true); });
+  flcv.addEventListener('pointerup', () => flyPress(false));
+  flcv.addEventListener('pointercancel', () => flyPress(false));
+  flcv.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('keydown', e => { if (flyg && [' ', 'ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); flyPress(true); } if (flyg && e.key === 'Escape') $('flyClose').click(); });
+  window.addEventListener('keyup', e => { if (flyg && [' ', 'ArrowUp', 'w', 'W'].includes(e.key)) flyPress(false); });
+
+  function finishFly() {
+    const F = flyg; F.over = nowS(); F.holding = false;
+    state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + F.score)); update();
+    $('flyEndTitle').textContent = F.score >= 20 ? 'וואו! דרקון אלוף!' : F.score >= 8 ? 'כל הכבוד!' : 'אוי! התנגשנו';
+    $('flyEndScore').textContent = F.score;
+    $('flyEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
+    $('flyEndCoins').append(coin, document.createTextNode(`+${F.score} מטבעות`));
+    animalCall(); const a = audio(); if (a) tone(180, a.currentTime, .35, 'triangle', .12, .5);
+  }
+  function drawTower(c, x, y0, y1, w, capDown) {
+    // a stone castle tower from y0 to y1; battlements on the end that faces the gap
+    c.fillStyle = '#7E7A92'; c.fillRect(x, y0, w, y1 - y0);
+    c.strokeStyle = 'rgba(40,35,60,.35)'; c.lineWidth = 1.5;
+    for (let yy = y0 + 12, i = 0; yy < y1; yy += 16, i++) { c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke(); for (let xx = x + (i % 2 ? 10 : 22); xx < x + w; xx += 24) { c.beginPath(); c.moveTo(xx, yy - 16); c.lineTo(xx, yy); c.stroke(); } }
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, y0, 8, y1 - y0);
+    const capY = capDown ? y1 : y0, cw = w + 14;
+    c.fillStyle = '#6A6680'; c.fillRect(x - 7, capDown ? capY - 14 : capY, cw, 14);
+    for (let i = 0; i < 4; i++) c.fillRect(x - 7 + i * (cw / 4) + 2, capDown ? capY : capY - 9, cw / 4 - 6, 9);
+    c.fillStyle = '#FFD27A'; c.fillRect(x + w / 2 - 4, capDown ? capY - 40 : capY + 26, 8, 12); // a lit window
+  }
+  function drawFly(dt, time) {
+    const F = flyg, c = flctx, w = F.w, h = F.h, ground = h * .9;
+    const sc = .5 + .1 * growScale(ageDay()), u = 46 * sc, r = u * .95;
+    // sky at sunset, moon, far mountains (slow), near hills
+    const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#3B2B5E'); sky.addColorStop(.6, '#B5577A'); sky.addColorStop(1, '#F2A86B');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#FFF2C6'; circ(c, w * .78, h * .18, 22);
+    c.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 20; i++) circ(c, hash(i) * w, hash(i + 40) * h * .4, 1.1);
+    const off = (F.t * 20) % 200;
+    c.fillStyle = '#5B3C6E'; c.beginPath(); c.moveTo(0, ground);
+    for (let x = -off; x < w + 200; x += 100) { c.lineTo(x + 50, ground - 90 - hash(Math.floor((x + off) / 100)) * 50); c.lineTo(x + 100, ground); }
+    c.closePath(); c.fill();
+    c.fillStyle = '#3E6B4B'; c.fillRect(0, ground, w, h - ground);
+    // physics
+    if (F.started && !F.over) {
+      F.t += dt;
+      const speed = Math.min(FLY.SPEED_MAX, FLY.SPEED + F.score * 4), gap = Math.max(FLY.GAP_MIN, FLY.GAP - F.score * 3);
+      F.vy += (F.holding ? -FLY.LIFT : FLY.GRAV) * dt;
+      F.vy = Math.max(-FLY.MAX_UP, Math.min(FLY.MAX_DOWN, F.vy));
+      F.y += F.vy * dt;
+      const last = F.walls[F.walls.length - 1];
+      if (!last || last.x < w - FLY.SPACING) {
+        const margin = 70 + gap / 2;
+        F.walls.push({ x: w + 20, gapY: margin + Math.random() * Math.max(10, ground - margin * 2), gap, passed: false });
+      }
+      for (const wl of F.walls) {
+        wl.x -= speed * dt;
+        if (!wl.passed && wl.x + FLY.TOWER < F.x - r) {
+          wl.passed = true; F.score++; state.coins++; $('flyScore').textContent = F.score; sfx.coin();
+          for (let i = 0; i < 8; i++) F.parts.push({ x: F.x, y: F.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, life: 1, col: '#FFD166' });
+        }
+        // hit test: circle against the two tower parts
+        const top = wl.gapY - wl.gap / 2, bot = wl.gapY + wl.gap / 2;
+        for (const [ry0, ry1] of [[0, top], [bot, ground]]) {
+          const cx = Math.max(wl.x - 7, Math.min(F.x, wl.x + FLY.TOWER + 7)), cy = Math.max(ry0, Math.min(F.y, ry1));
+          if (Math.hypot(F.x - cx, F.y - cy) < r * .85) { finishFly(); break; }
+        }
+        if (F.over) break;
+      }
+      F.walls = F.walls.filter(wl => wl.x > -FLY.TOWER - 20);
+      if (!F.over && (F.y + r * .8 > ground || F.y - r * .8 < 0)) finishFly();
+      if (F.holding && Math.random() < .5) F.parts.push({ x: F.x - r * .6, y: F.y + r * .4, vx: -80 - Math.random() * 40, vy: 30 + Math.random() * 40, life: .6, col: Math.random() < .5 ? '#FFB347' : '#FF6F3C' });
+    } else if (F.over) {
+      // tumble down after a crash
+      F.vy = Math.min(FLY.MAX_DOWN, F.vy + FLY.GRAV * dt); F.y = Math.min(ground - r * .5, F.y + F.vy * dt);
+      if ($('flyEnd').hidden && time - F.over > .9) $('flyEnd').hidden = false;
+    } else {
+      F.y = h * .42 + Math.sin(time * 3) * 10; // hovering, waiting for the first press
+    }
+    for (const wl of F.walls) { drawTower(c, wl.x, 0, wl.gapY - wl.gap / 2, FLY.TOWER, true); drawTower(c, wl.x, wl.gapY + wl.gap / 2, ground, FLY.TOWER, false); }
+    // particles (sparkles and little flames)
+    F.parts = F.parts.filter(q => (q.life -= dt * 1.5) > 0);
+    for (const q of F.parts) { q.x += q.vx * dt; q.y += q.vy * dt; c.globalAlpha = Math.min(1, q.life * 1.5); c.fillStyle = q.col; circ(c, q.x, q.y, 3 + q.life * 3); }
+    c.globalAlpha = 1;
+    // the pet (feet are below the body center)
+    const tilt = F.over ? (time - F.over) * 6 : Math.max(-.45, Math.min(.6, F.vy * .0014));
+    drawAnimal(c, F.x, F.y + u * 1.25, {
+      animal: state.animal, color: state.color, scale: sc, stage: stageIdx(ageDay()), time, mood: F.over ? 15 : 90,
+      sleeping: false, sick: false, clean: state.clean, happy: state.happy, wear: state.wear, lifted: true, tilt,
+      flap: F.holding || !F.started, eating: F.holding, blink: !!F.over, bob: 0, breath: 0, dizzy: !!F.over,
+    });
+    if (!F.started) {
+      c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '700 22px Fredoka, Rubik, sans-serif';
+      c.fillText('לחצו והחזיקו כדי לעוף!', w / 2, h * .2);
+      hintRing(c, F.x, F.y, 46, time, 'rgba(255,255,255,.9)');
+    }
   }
 
   // ================= car game =================
@@ -2824,7 +3023,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = '#3B82C4'; ctx.fillRect(bx - 30, by - 38, 60, 7);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx - 24, by - 24, 48, 4);
     // the car
-    drawCar(ctx, Y.car.x, Y.car.y - 22, 0, .9, 0, 0, { empty: true });
+    if (state.animal === 'dragon') {
+      // the dragon flies instead of driving: a little castle tower with a flag
+      const tx = Y.car.x, ty = Y.car.y;
+      ctx.save(); ctx.translate(tx - 26, 0); drawTower(ctx, 0, ty - 70, ty, 52, false); ctx.restore();
+      ctx.fillStyle = '#5B4A3A'; ctx.fillRect(tx - 2, ty - 110, 4, 34);
+      poly(ctx, [[tx + 2, ty - 110], [tx + 30 + Math.sin(time * 6) * 3, ty - 101], [tx + 2, ty - 92]], '#E04848');
+    } else drawCar(ctx, Y.car.x, Y.car.y - 22, 0, .9, 0, 0, { empty: true });
     // hints: take turns between the three games
     if ($('sheet').hidden) {
       const k = Math.floor(time / 2) % 3;
@@ -2959,7 +3164,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     // picture on the wall: a fish for the cat
     const px = W * .47, py = H * .2;
     ctx.fillStyle = '#8A5A3B'; ctx.fillRect(px - 32, py - 24, 64, 48); ctx.fillStyle = '#FFF4E4'; ctx.fillRect(px - 26, py - 18, 52, 36);
-    drawFood(ctx, state.animal === 'dog' ? 'bone' : state.animal === 'rabbit' ? 'carrot' : state.animal === 'parrot' ? 'seeds' : 'fish', px, py, 14);
+    drawFood(ctx, ANIMALS[state.animal].food, px, py, 14);
     // ceiling lamp
     const lx = W * .58;
     ctx.strokeStyle = '#6B4A35'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 34); ctx.stroke();
@@ -3059,6 +3264,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (bath) { drawBath(dt, time); requestAnimationFrame(frame); return; }
     if (drive) { drawDrive(dt, time); requestAnimationFrame(frame); return; }
     if (fishg) { drawFishGame(dt, time); requestAnimationFrame(frame); return; }
+    if (flyg) { drawFly(dt, time); requestAnimationFrame(frame); return; }
     if (kitchen) { drawKitchen(dt, time); requestAnimationFrame(frame); return; }
     if (!$('chooseView').hidden) drawPreviews(time);
     if (state && !$('gameView').hidden) {

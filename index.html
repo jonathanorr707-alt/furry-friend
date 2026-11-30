@@ -986,7 +986,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const dark = shade(o.color, -38), light = shade(o.color, 45);
     const hs = o.stage === 0 ? 1.18 : o.stage === 1 ? 1.07 : 1;
     c.save(); c.translate(x, y);
-    c.fillStyle = 'rgba(0,0,0,.13)'; ell(c, 0, 0, u * .95, u * .15);
+    if (!o.lifted) { c.fillStyle = 'rgba(0,0,0,.13)'; ell(c, 0, 0, u * .95, u * .15); }
+    if (o.tilt) { c.translate(0, -u * 1.3); c.rotate(o.tilt); c.translate(0, u * 1.3); } // swing around the middle of the body
     c.translate(0, -(o.bob || 0));
     const br = o.breath || 0; c.scale(1 + br, 1 - br);
     const G = petGeo(o.animal, o.scale, o.stage);
@@ -1085,7 +1086,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const veryHappy = o.mood > 82 && !o.sick, closed = o.sleeping || o.blink;
     for (const k of [-1, 1]) {
       const x = k * ex;
-      if (closed) { c.beginPath(); c.arc(x, ey, er * .9, .15 * Math.PI, .85 * Math.PI); c.stroke(); }
+      if (o.dizzy) {
+        // spiral eyes
+        c.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += .3) { const rr = er * .12 * a / Math.PI * 1.1, aa = a + (o.time || 0) * 6 * k; c.lineTo(x + Math.cos(aa) * rr, ey + Math.sin(aa) * rr); }
+        c.stroke();
+      }
+      else if (closed) { c.beginPath(); c.arc(x, ey, er * .9, .15 * Math.PI, .85 * Math.PI); c.stroke(); }
       else if (veryHappy || o.singing) { c.beginPath(); c.arc(x, ey + er * .4, er * .9, 1.15 * Math.PI, 1.85 * Math.PI); c.stroke(); }
       else {
         if (F.a === 'parrot' || isDark(F.col.startsWith('#') ? F.col : '#777777')) { c.fillStyle = '#FFFFFF'; circ(c, x, ey, er * 1.25); c.fillStyle = '#23213D'; }
@@ -1362,7 +1369,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     closeSheet(); if (listening) stopListening();
     clinic = null;
     if (state.sleeping && name !== 'home') { state.sleeping = false; }
-    world = name; anim.petX = null;
+    world = name; anim.petX = null; anim.drag = null; anim.press = null; anim.fallY = null;
     if (name === 'bath') openBath();
     else if (name === 'kitchen') openKitchen();
     else if (name === 'talk') talkColor++;
@@ -1733,14 +1740,60 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const sp = anim.spot; if (!sp) return;
     const u = 46 * sp.sc, px = sp.x, py = sp.y - u * 1.4;
     if (Math.hypot(x - px, y - py) > u * 1.6) return;
+    if (state.sleeping) { anim.squish = 1; return say('זזזז... (שקט, אני ישן)', 1600); }
+    // in the home and the yard the pet can be picked up: a short tap pets, press-and-move drags
+    if ((world === 'home' || world === 'yard') && anim.fallY == null) {
+      anim.press = { x, y, sx: sp.x, sy: sp.y, u }; cv.setPointerCapture(e.pointerId); return;
+    }
+    petPet(x, y);
+  });
+  function petPet(x, y) {
     anim.squish = 1;
-    if (state.sleeping) return say('זזזז... (שקט, אני ישן)', 1600);
     if (anim.petCd <= 0) {
       anim.petCd = 1; state.happy = clamp(state.happy + 3); animalCall();
       burst(x, y - 10, 'heart', 4);
       say(pick(['כיף לי!', 'עוד ליטוף!', 'אני אוהב אתכם', ANIMALS[state.animal].sound]), 1600); update();
     }
+  }
+  // ---- dragging the pet
+  const gamePoint = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / ZOOM, y: (e.clientY - r.top) / ZOOM }; };
+  cv.addEventListener('pointermove', e => {
+    const P = anim.press; if (!P) return;
+    const { x, y } = gamePoint(e), now = nowS();
+    let D = anim.drag;
+    if (!D) {
+      if (Math.hypot(x - P.x, y - P.y) < 8) return;
+      D = anim.drag = { offX: P.sx - P.x, offY: P.sy - P.y, x: P.sx, y: P.sy, lastX: x, lastY: y, lastT: now, vx: 0, turn: 0, prevAng: null, highFor: 0, shakeCd: 0 };
+      say(pick(['וויי! אני עף!', 'הופה!', 'לאן הולכים?']), 1500); animalCall();
+    }
+    const floor = groundY();
+    D.x = Math.max(30, Math.min(W - 30, x + D.offX));
+    D.y = Math.max(P.u * 2.6, Math.min(floor, y + D.offY));
+    const dx = x - D.lastX, dy = y - D.lastY, dtm = Math.max(.008, now - D.lastT);
+    D.vx = D.vx * .6 + (dx / dtm) * .4;
+    // circles: add up how much the movement direction turns; two full turns = dizzy
+    if (Math.hypot(dx, dy) > 3) {
+      const ang = Math.atan2(dy, dx);
+      if (D.prevAng != null) { let da = ang - D.prevAng; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; D.turn += da; }
+      D.prevAng = ang; D.lastX = x; D.lastY = y; D.lastT = now;
+    }
+    if (Math.abs(D.turn) > Math.PI * 4) {
+      D.turn = 0;
+      if (now > (anim.dizzyUntil || 0) - 1) { anim.dizzyUntil = now + 3.5; say(pick(['יש לי סחרחורת!', 'הכל מסתובב...', 'די לסובב! סחרחורת!']), 2400); animalCall(); }
+    }
+    // shaking very fast
+    const speed = Math.hypot(dx, dy) / dtm;
+    if (speed > 2600 && now > D.shakeCd) { D.shakeCd = now + 2.5; say(pick(['וואי! לאט לאט!', 'אוי, מהר מדי!']), 1500); }
   });
+  const releasePet = () => {
+    const P = anim.press; if (!P) return;
+    anim.press = null;
+    const D = anim.drag;
+    if (!D) { petPet(P.x, P.y); return; }
+    anim.drag = null; anim.petX = D.x;
+    if (groundY() - D.y > 2) { anim.fallY = D.y; anim.fallV = 0; } else anim.squish = 1;
+  };
+  cv.addEventListener('pointerup', releasePet); cv.addEventListener('pointercancel', releasePet);
   cv.addEventListener('pointermove', e => {
     if (!clinic || !clinic.drag) return;
     const r = cv.getBoundingClientRect();
@@ -2979,15 +3032,36 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         // walk to the bed when sleeping, back to the rug when awake
         R = room(); const target = state.sleeping ? R.bedSpot : R.home;
         if (anim.petX == null || anim.petX > W || anim.petX < 0) anim.petX = target;
-        const dxw = target - anim.petX; walking = Math.abs(dxw) > 1.5;
+        const dxw = target - anim.petX; walking = Math.abs(dxw) > 1.5 && !anim.drag && anim.fallY == null;
         if (walking) anim.petX += Math.sign(dxw) * Math.min(Math.abs(dxw), dt * 160);
         inBed = state.sleeping && !walking; PX = anim.petX;
         drawScene(time, inBed);
         footY = inBed ? R.bedTop + 46 * sc * .35 : groundY();
       } else if (world === 'talk') { drawTalkWorld(time); sc = base * 1.7; footY = H * .74; }
       else if (world === 'closet') { drawCloset(time); sc = base * 1.25; PX = W * .24; footY = H * .87; }
-      else if (world === 'yard') { drawYard(time); }
+      else if (world === 'yard') { drawYard(time); if (anim.petX == null || anim.petX > W || anim.petX < 0) anim.petX = W / 2; PX = anim.petX; }
       else if (world === 'clinic') { drawClinic(time); const C = clinicLayout(); sc = base * 1.15; PX = C.bedX + 10; footY = C.bedTop + 6; }
+      // ---- picked up with the mouse/finger, or falling back down
+      const floorY = footY, D = anim.drag;
+      let lifted = false, tilt = 0;
+      if (D) {
+        PX = D.x; footY = D.y; anim.petX = D.x; lifted = true;
+        tilt = Math.max(-.6, Math.min(.6, -D.vx * .0007)) + Math.sin(time * 9) * .04;
+        // up high for a while -> nausea
+        if (floorY - D.y > H * .38) { D.highFor = (D.highFor || 0) + dt; if (D.highFor > .8 && t > (anim.nauseaUntil || 0)) { anim.nauseaUntil = t + 2.6; say(pick(['יש לי בחילה! תורידו אותי', 'גבוה מדי... בחילה!', 'די! אני מפחד מגבהים']), 2400); animalCall(); } }
+        else D.highFor = 0;
+      } else if (anim.fallY != null) {
+        anim.fallV += 2000 * dt; anim.fallY += anim.fallV * dt; lifted = true;
+        if (anim.fallY >= floorY) {
+          const hard = anim.fallV > 700;
+          anim.fallY = null; anim.squish = 1; lifted = false;
+          if (hard) { say(pick(['אאוץ\'!', 'בום! זה כאב...', 'אוי, נפלתי!']), 1800); const a2 = audio(); if (a2) tone(160, a2.currentTime, .2, 'triangle', .12, .6); }
+          burst(PX, floorY, 'crumb', hard ? 8 : 3);
+        } else footY = anim.fallY;
+      }
+      const dizzy = t < (anim.dizzyUntil || 0), nausea = t < (anim.nauseaUntil || 0);
+      if (dizzy && !D) tilt = Math.sin(time * 5) * .18;
+      if (lifted) { ctx.fillStyle = 'rgba(0,0,0,.1)'; ell(ctx, PX, floorY, 46 * sc * .8 * Math.max(.3, 1 - (floorY - footY) / H), 46 * sc * .12); }
       anim.spot = { x: PX, y: footY, sc };
       const singing = t < anim.singUntil, talking = t < anim.talkUntil, eating = t < anim.eatUntil, bathing = t < anim.bathUntil;
       let talkOpen = null;
@@ -2995,15 +3069,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         const sy = syllables.find(q => t >= q.s && t <= q.e);
         talkOpen = sy ? Math.sin(Math.PI * (t - sy.s) / (sy.e - sy.s)) * 1.1 : 0;
       }
-      const bob = reduce || inBed ? 0 : walking ? Math.abs(Math.sin(time * 11)) * 6 : singing ? Math.abs(Math.sin(time * 6)) * 8 : talking ? Math.abs(Math.sin(time * 8)) * 4 : listening ? 0 : m > 75 ? Math.abs(Math.sin(time * 3)) * 5 : 0;
+      const bob = reduce || inBed || lifted ? 0 : walking ? Math.abs(Math.sin(time * 11)) * 6 : singing ? Math.abs(Math.sin(time * 6)) * 8 : talking ? Math.abs(Math.sin(time * 8)) * 4 : listening ? 0 : m > 75 ? Math.abs(Math.sin(time * 3)) * 5 : 0;
       const breath = reduce ? 0 : Math.sin(time * (inBed ? 1.3 : 2.6)) * .03 + anim.squish * Math.sin(time * 30) * .07;
       const u = 46 * sc;
       const yuck = clinic && t < clinic.yuckUntil;
       drawAnimal(ctx, PX, footY, {
-        animal: state.animal, color: state.color, scale: sc, stage: stageIdx(d), time, mood: yuck ? 20 : m,
-        sleeping: inBed, sick: sick() || yuck, clean: bathing ? 100 : state.clean, happy: state.happy,
-        talking, talkOpen, eating, singing, listening, blink: (blinkT > 0 && !listening) || yuck, wear: inBed ? { ...state.wear, glasses: null } : state.wear, bob, breath: breath + (yuck ? Math.sin(time * 30) * .03 : 0),
+        animal: state.animal, color: state.color, scale: sc, stage: stageIdx(d), time, mood: yuck || nausea ? 20 : m,
+        sleeping: inBed, sick: sick() || yuck || nausea, clean: bathing ? 100 : state.clean, happy: state.happy,
+        talking, talkOpen, eating: eating || (!!D && !nausea && !dizzy), singing, listening, dizzy, lifted, tilt,
+        blink: (blinkT > 0 && !listening) || yuck, wear: inBed ? { ...state.wear, glasses: null } : state.wear, bob,
+        breath: breath + (yuck || nausea ? Math.sin(time * 30) * .03 : 0),
       });
+      // dizzy: little stars circling the head
+      if (dizzy) { const hy = footY - u * 2.35; for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; star(ctx, PX + Math.cos(a) * u * .75, hy + Math.sin(a) * u * .18, 5, '#FFD166'); } }
       if (inBed) { drawBlanket(R, u); drawNight(R); }
       if (world === 'clinic' && clinic) drawClinicFront(time, dt, PX, footY, sc);
       if (bathing && Math.random() < .5) { parts.push({ x: PX + (Math.random() - .5) * u * 2, y: groundY() - Math.random() * u * 2.4, vx: (Math.random() - .5) * 30, vy: -30 - Math.random() * 40, life: 1, type: 'bubble', s: 3 + Math.random() * 5 }); parts.push({ x: PX + (Math.random() - .5) * u * 2.2, y: groundY() - u * 3.4, vx: 0, vy: 260, life: .5, type: 'drop', s: 3 }); }

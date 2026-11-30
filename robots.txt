@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jonathanorr707-alt.github.io/furry-friend/sitemap.xml

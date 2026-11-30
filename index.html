@@ -625,8 +625,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const mood = () => (state.hunger + state.happy + state.energy + state.clean) / 4;
 
   // ================= simulation (hours) =================
-  // How fast sleep refills energy: points per minute. 100 = empty to full in about one minute.
-  const SLEEP_PER_MINUTE = 100;
+  // How fast sleep refills energy: points per minute. 300 = empty to full in 20 seconds.
+  const SLEEP_PER_MINUTE = 300;
   // How fast the bars go down: points per minute (out of 100). 3 = every bar drops 3% a minute.
   const DROP_PER_MINUTE = 3;
   function simulate(h) {

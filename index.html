@@ -547,7 +547,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     id, name, price: i === 0 ? 1 : i * 5,
     hunger: Math.round(12 + i * 1.6), happy: Math.round(4 + i * 1.5),
   }));
-  const menuFor = animal => (animal === 'cat' ? CAT_MENU : TREATS);
+  // every animal gets the full menu of 30 foods
+  const menuFor = animal => CAT_MENU;
 
   // ---- clothes shop: 100 items. Each design comes in a few colors; prices go 1, 5, 10 ... 495 in list order.
   // Slots: hat, glasses, neck, body, back, feet (one item per slot at a time).
@@ -568,21 +569,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   // [kind, slot, name, gender (m/f/p), colors]
   const DESIGNS = [
     ['socks', 'feet', 'גרביים', 'p', ['white', 'red', 'blue']],
-    ['undies', 'body', 'תחתונים', 'p', ['blue', 'pink', 'red', 'green']],
     ['bow', 'neck', 'פפיון', 'm', ['red', 'blue', 'purple']],
     ['bandana', 'neck', 'בנדנה', 'f', ['red', 'blue']],
-    ['beanie', 'hat', 'כובע גרב', 'm', ['red', 'green', 'purple']],
-    ['cap', 'hat', 'כובע מצחייה', 'm', ['blue', 'red', 'black']],
+    ['beanie', 'hat', 'כובע גרב', 'm', ['red', 'green', 'purple', 'yellow']],
+    ['cap', 'hat', 'כובע מצחייה', 'm', ['blue', 'red', 'black', 'green']],
     ['tshirt', 'body', 'חולצה', 'f', ['red', 'blue', 'yellow', 'green']],
     ['round', 'glasses', 'משקפיים עגולים', 'p', ['black', 'gold']],
     ['shoes', 'feet', 'נעליים', 'p', ['red', 'blue', 'black']],
-    ['scarf', 'neck', 'צעיף', 'm', ['red', 'blue', 'green']],
+    ['scarf', 'neck', 'צעיף', 'm', ['red', 'blue', 'green', 'purple']],
     ['tie', 'neck', 'עניבה', 'f', ['red', 'blue']],
     ['sunglasses', 'glasses', 'משקפי שמש', 'p', ['black', 'pink']],
     ['headband', 'hat', 'קשת עם פרח', 'f', ['pink', 'yellow']],
     ['overalls', 'body', 'אוברול', 'm', ['blue', 'red']],
     ['hearts', 'glasses', 'משקפי לב', 'p', ['pink', 'red']],
-    ['dress', 'body', 'שמלה', 'f', ['pink', 'purple', 'yellow']],
+    ['dress', 'body', 'שמלה', 'f', ['pink', 'purple', 'yellow', 'blue']],
     ['sweater', 'body', 'סוודר', 'm', ['green', 'red', 'blue']],
     ['chef', 'hat', 'כובע שף', 'm', ['white']],
     ['beret', 'hat', 'כומתה', 'f', ['red', 'black']],
@@ -3396,9 +3396,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const s = (data && data.state) || load();
     if (s && s.v === 2) {
       // carry over clothes bought in the old 4-item shop
-      s.owned = (s.owned || []).map(id => OLD_IDS[id] || id);
+      s.owned = (s.owned || []).map(id => OLD_IDS[id] || id).filter(id => SHOP_BY_ID[id]); // drop items no longer sold
       s.wear = Object.assign({ hat: null, neck: null, glasses: null, body: null, back: null, feet: null }, s.wear);
       for (const k of Object.keys(s.wear)) if (OLD_IDS[s.wear[k]]) s.wear[k] = OLD_IDS[s.wear[k]];
+      for (const k of Object.keys(s.wear)) if (s.wear[k] && !SHOP_BY_ID[s.wear[k]]) s.wear[k] = null; // take off items no longer sold
       // older saves counted calendar days; start counting played days from there
       if (s.playDays == null) { s.playDays = Math.max(1, Math.floor((Date.now() - s.born) / DAY) + 1); s.lastPlayDay = today(); }
       state = s; showGame(false);

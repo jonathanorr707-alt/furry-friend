@@ -306,6 +306,32 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .fish-pedal.right { right: max(20px, env(safe-area-inset-right, 0px)); }
 .fish-coins { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 600; font-size: 1.1rem; color: #23213D; }
 
+/* decor bar, map button, toast, badges, panels */
+.decor-bar { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.96); box-shadow: 0 -8px 24px rgba(0,0,0,.2); padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(14px, env(safe-area-inset-left, 0px)); border-radius: 20px 20px 0 0; color: #23213D; }
+.decor-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.decor-head b { font-family: var(--display); font-size: 1.15rem; }
+.decor-tip { color: #5F5C7E; font-size: .85rem; flex: 1; min-width: 160px; }
+.decor-done { padding: 8px 18px; font-size: 1rem; }
+.decor-items { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.decor-items .item { flex: none; width: 96px; background: #F4F6FB; color: #23213D; border-color: #DDE2EE; scroll-snap-align: start; }
+.decor-items .item canvas { width: 56px; height: 56px; }
+.map-back { position: absolute; z-index: 5; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 10px 20px; background: rgba(255,255,255,.95); color: #23213D; font-family: var(--display); font-weight: 700; font-size: 1.05rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.map-back svg { width: 24px; height: 24px; stroke: #F2694B; fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.toast { position: absolute; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 140px); left: 50%; transform: translateX(-50%); background: #23213D; color: #FFF; padding: 10px 18px; border-radius: 16px; font-family: var(--display); font-weight: 600; font-size: 1.05rem; box-shadow: 0 8px 24px rgba(0,0,0,.3); animation: toastIn .3s ease-out; white-space: nowrap; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+.tb-btn { position: relative; }
+.tb-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #E8455A; color: #FFF; font-style: normal; font-size: .72rem; display: grid; place-items: center; padding: 0 4px; }
+.task-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.task-row canvas { width: 40px; height: 40px; }
+.task-row .prog { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-row.done { background: #E3F6EA; }
+.task-row .bar { grid-column: 2 / 4; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.sticker { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: .8rem; color: var(--ink); }
+.sticker canvas { width: 72px; height: 72px; }
+.sticker.locked { opacity: .45; }
+.profile-row { display: flex; flex-direction: column; gap: 8px; }
+
 /* dragon flying game */
 .flyg { background: #3B2B5E; }
 #flyCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -389,6 +415,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       <div class="coins" title="מטבעות"><span class="coin"></span><span id="coins">0</span></div>
       <button class="mute" id="muteBtn" aria-label="השתקה"></button>
       <!-- switch pet + install live in the top bar, so they never cover the game -->
+      <button class="tb-btn" id="tasksBtn" aria-label="משימות היום" title="משימות היום"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 12l2 2 4-4M8.5 17h7"/></svg><span>משימות</span><i class="tb-badge" id="tasksBadge" hidden></i></button>
+      <button class="tb-btn" id="albumBtn" aria-label="אלבום מדבקות" title="אלבום מדבקות"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M12 9l1.5 3 3 .4-2.2 2 .6 3-2.9-1.6-2.9 1.6.6-3-2.2-2 3-.4z"/></svg><span>מדבקות</span></button>
+      <button class="tb-btn" id="decorBtn" aria-label="עיצוב הבית" title="עיצוב הבית"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="14" height="6" rx="2"/><path d="M17 7h3v5h-8v3"/><rect x="10" y="15" width="4" height="6" rx="1"/></svg><span>עיצוב</span></button>
+      <button class="tb-btn" id="editBtn" aria-label="שם וצבע" title="שם וצבע"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>שם וצבע</span></button>
       <button class="tb-btn" id="resetBtn" aria-label="החלפת חיה" title="החלפת חיה"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>החלפת חיה</span></button>
       <button class="tb-btn tb-install" id="installBtn" hidden aria-label="התקנה בטלפון" title="התקנה בטלפון"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>התקנה</span></button>
     </div>
@@ -399,6 +429,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       <button class="big-btn sing-btn" id="singBtn" aria-label="שיר"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>שיר</span></button>
     </div>
     <section class="sheet" id="sheet" hidden></section>
+    <div class="decor-bar" id="decorBar" hidden>
+      <div class="decor-head"><b>עיצוב הבית</b><span class="decor-tip">גוררים למקום, ולוחצים על הפח כדי להוריד</span><button class="close decor-cat" id="decorCat">קטלוג</button><button class="primary decor-done" id="decorDone">סיום</button></div>
+      <div class="decor-items" id="decorItems"></div>
+    </div>
+    <button class="map-back" id="mapBack" hidden><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>למפה</button>
+    <div class="toast" id="toast" hidden></div>
 
   </section>
 </div>
@@ -922,10 +958,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const v = Math.round(state[k]), bar = $('b-' + k);
       bar.style.width = v + '%'; bar.className = v < 25 ? 'bad' : v < 50 ? 'warn' : '';
     }
-    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg && !flyg;
+    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg && !flyg && !anim.decorMode && !isPlace(world);
     $('navPrev').hidden = $('navNext').hidden = !showNav;
     $('talkTools').hidden = world !== 'talk' || !!kitchen || !!bath;
-    $('resetBtn').hidden = world !== 'home';
+    $('resetBtn').hidden = $('editBtn').hidden = $('decorBtn').hidden = world !== 'home';
+    $('mapBack').hidden = !isPlace(world) || !!game;
+    refreshTasksBadge();
     $('muteBtn').innerHTML = state.muted
       ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>';
@@ -1026,6 +1064,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       skewer() { L([[-18, 14], [18, -14]], '#C9A77B', 2); const cols = ['#8A4B2A', '#E2473F', '#8A4B2A', '#6BBF4E', '#8A4B2A']; cols.forEach((col, i) => { const t = -12 + i * 6; E(t, -t * .78, 4.5, 4.5, col); }); },
       steak() { plate(); P([[-15, 2], [-12, -9], [2, -11], [14, -6], [15, 4], [6, 9], [-8, 9]], '#8A3B24'); L([[-10, -6], [-3, -9]], '#5E2416', 2.5); L([[-8, 4], [4, -8]], '#5E2416', 2.5); L([[2, 6], [11, -3]], '#5E2416', 2.5); L([[-14, 2], [-12, -8], [0, -10]], '#F2E2D0', 2); },
       lobster() { E(0, 2, 7, 11, '#E0452E'); for (const k of [-1, 1]) { L([[k * 5, -6], [k * 12, -12]], '#C9321F', 3); E(k * 14, -15, 5, 4, '#E0452E', k * .5); L([[k * 3, -10], [k * 8, -19]], '#C9321F', 1); } P([[-5, 11], [5, 11], [7, 17], [-7, 17]], '#C9321F'); C(-3, -6, 1.5, '#1F1F1F'); C(3, -6, 1.5, '#1F1F1F'); },
+      tomato() { C(0, 2, 14, '#E2373F'); E(-5, -3, 4, 3, 'rgba(255,255,255,.4)'); poly(c, [[-8, -10], [0, -6], [8, -10], [4, -14], [0, -18], [-4, -14]], '#3E9C46'); },
+      pumpkin() { for (const [dx, r] of [[-9, 10], [9, 10], [0, 12]]) E(dx, 2, r, 13, '#F28C38'); E(0, 2, 6, 12, '#E07A28'); R(-2, -16, 4, 7, '#5A7A2A'); },
       chili() { c.fillStyle = '#E2373F'; c.beginPath(); c.moveTo(-15, -5); c.quadraticCurveTo(0, -13, 13, -4); c.quadraticCurveTo(9, 9, -12, 15); c.quadraticCurveTo(-3, 3, -15, -5); c.fill(); E(-2, -6, 7, 2, 'rgba(255,255,255,.45)', -.3); E(13, -6, 4.5, 3.5, '#3E9C46'); L([[14, -8], [19, -15]], '#3E9C46', 3); },
       chococake() { E(0, 8, 16, 5, '#5B3422'); R(-16, -6, 32, 14, '#6B3D26'); E(0, -6, 16, 5, '#7A4A2E'); for (const x of [-10, -3, 4, 11]) C(x, -8, 2.6, '#FFF4E6'); C(0, -13, 3.5, '#E2373F'); L([[0, -16], [2, -19]], '#3E9C46', 1.2); R(-16, 0, 32, 2, '#FFF4E6'); },
       feast() { E(0, 9, 20, 7, '#D8DEE5'); E(0, 8, 17, 5, '#F0F3F7'); E(-8, 2, 7, 6, '#C9782F', -.4); R(-3, 3, 6, 3, '#F5ECE0', 1); for (const [x, y] of [[6, 2], [9, 2], [7.5, -1], [12, 1]]) C(x, y, 2.5, '#7B4BB5'); P([[0, -2], [8, -2], [4, -12]], '#F7C844'); C(4, -13, 2, '#E2373F'); P([[-14, -14], [-4, -14], [-6, -8], [-12, -8]], '#F5C030'); P([[-14, -14], [-12, -19], [-9, -15], [-6, -19], [-4, -14]], '#F5C030'); },
@@ -1458,7 +1498,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   window.addEventListener('resize', () => { if (!$('gameView').hidden) resize(); });
 
   // ---- worlds: the side arrows move through them in this order
-  const WORLDS = ['home', 'kitchen', 'bath', 'talk', 'closet', 'yard', 'clinic'];
+  const WORLDS = ['home', 'kitchen', 'bath', 'talk', 'closet', 'yard', 'clinic', 'map'];
   const TALK_COLORS = ['#7ED9A0', '#B79CF0', '#FF9EC4', '#8ECDF5', '#FFD27A', '#FFA98A'];
   let world = 'home', talkColor = 0, switching = false, clinic = null;
   function goWorld(dir) {
@@ -1470,7 +1510,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function enterWorld(name) {
     if (bath) closeBath(false);
     if (kitchen) closeKitchen();
-    closeSheet(); if (listening) stopListening();
+    closeSheet(); if (listening) stopListening(); if (anim.decorMode) setDecorMode(false);
     clinic = null;
     if (state.sleeping && name !== 'home') { state.sleeping = false; }
     world = name; anim.petX = null; anim.drag = null; anim.press = null; anim.fallY = null;
@@ -1478,6 +1518,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     else if (name === 'kitchen') openKitchen();
     else if (name === 'talk') talkColor++;
     else if (name === 'clinic') clinic = { drag: null, tools: null, temp: null, tempUntil: 0, yuckUntil: 0 };
+    school.lesson = null; contest.run = null; market.customers = []; market.spawn = .8; beach.spawn = .3;
     update();
   }
   $('navPrev').onclick = () => goWorld(-1);
@@ -1627,7 +1668,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (a) mel.forEach((s, i) => animalNote(b * Math.pow(2, s / 12), a.currentTime + i * .32, .28));
     anim.singUntil = nowS() + mel.length * .32;
     say('♪ לה-לה-לה ♪', mel.length * 320);
-    state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 2);
+    state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 2); track('sing');
     update();
   };
   function toggleBed() {
@@ -1687,7 +1728,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const owned = state.owned.includes(it.id);
     if (!owned) {
       if (state.coins < it.price) return;
-      state.coins -= it.price; state.owned.push(it.id); state.wear[it.slot] = it.id; sfx.coin();
+      state.coins -= it.price; state.owned.push(it.id); state.wear[it.slot] = it.id; sfx.coin(); track('dress');
       say(`קיבלתי ${it.name}! איך אני נראה?`);
     } else {
       state.wear[it.slot] = state.wear[it.slot] === it.id ? null : it.id;
@@ -1730,6 +1771,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       g.classList.add('food-grid');
       for (const T of menuFor(state.animal)) g.append(itemButton(T.name, T.price, c => drawFood(c, T.id, 36, 36, 32), () => feed(T.id), { disabled: state.coins < T.price }));
       sh.append(g);
+    } else if (kind === 'tasks') { tasksPanel(sh);
+    } else if (kind === 'album') { albumPanel(sh);
+    } else if (kind === 'seeds') { seedsPanel(sh, slot);
+    } else if (kind === 'profile') {
+      // change name and color at any time
+      sh.append(sheetHead('שם וצבע'));
+      const A = ANIMALS[state.animal], wrap = document.createElement('div'); wrap.className = 'profile-row';
+      const lab = document.createElement('label'); lab.htmlFor = 'profName'; lab.textContent = 'שם:';
+      const inp = document.createElement('input'); inp.className = 'field'; inp.id = 'profName'; inp.maxLength = 14; inp.value = state.name; inp.autocomplete = 'off';
+      const lab2 = document.createElement('div'); lab2.textContent = 'צבע:';
+      const sw = document.createElement('div'); sw.className = 'swatches'; let col = state.color;
+      const paint = () => { sw.innerHTML = ''; for (const c of A.colors) { const b = document.createElement('button'); b.className = 'swatch'; b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'צבע'); b.setAttribute('aria-pressed', String(c === col)); b.onclick = () => { col = c; state.color = c; paint(); save(); }; sw.append(b); } };
+      paint();
+      const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = 'שמירה';
+      ok.onclick = () => { state.name = inp.value.trim() || state.name; state.color = col; update(); closeSheet(); say(`עכשיו קוראים לי ${state.name}!`); };
+      wrap.append(lab, inp, lab2, sw, ok); sh.append(wrap);
     } else if (kind === 'games') {
       sh.append(sheetHead('במה נשחק?'));
       const g = document.createElement('div'); g.className = 'items';
@@ -1772,7 +1829,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const hearts = () => { const sp = anim.spot || { x: W / 2, y: groundY(), sc: 1 }; burst(sp.x, sp.y - 46 * sp.sc * 2.6, 'heart', 4); };
     if (state.animal === 'cat') catSpeak(said, () => { syllables = []; hearts(); });
     else speakOut(said, () => { animalCall(); hearts(); });
-    state.happy = clamp(state.happy + 4); update();
+    state.happy = clamp(state.happy + 4); update(); track('talk');
   }
   function wireDictation() {
     if (!dict) return;
@@ -1811,6 +1868,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     audio();
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / ZOOM, y = (e.clientY - r.top) / ZOOM;
     if (!$('sheet').hidden) closeSheet();
+    if (world === 'home' && anim.decorMode) { decorDown(x, y, e); return; }
+    if (placeDown(x, y, e)) return;
     if (game) {
       for (const st of game.stars) if (!st.got && Math.hypot(st.x - x, st.y - y) < 34) {
         st.got = true; game.caught++; state.coins++; state.happy = clamp(state.happy + 3);
@@ -1859,7 +1918,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function petPet(x, y) {
     anim.squish = 1;
     if (anim.petCd <= 0) {
-      anim.petCd = 1; state.happy = clamp(state.happy + 3); animalCall();
+      anim.petCd = 1; state.happy = clamp(state.happy + 3); animalCall(); track('pet'); if ((state.tricks || []).length && world === 'home' && Math.random() < .5) doTrick(pick(state.tricks));
       burst(x, y - 10, 'heart', 4);
       say(pick(['כיף לי!', 'עוד ליטוף!', 'אני אוהב אתכם', ANIMALS[state.animal].sound]), 1600); update();
     }
@@ -2049,6 +2108,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawBath(dt, time) {
     const c = bctx, L = bath.L, w = L.w, h = L.h;
     c.clearRect(0, 0, w, h);
+    if (state.animal === 'dragon') drawSpringBack(c, L, w, h, time); else {
     // wall tiles
     c.fillStyle = '#D7EEF7'; c.fillRect(0, 0, w, L.floorY);
     c.strokeStyle = '#BFDDEB'; c.lineWidth = 2;
@@ -2069,6 +2129,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     // tub back + water
     c.fillStyle = '#E6EEF3'; ell(c, w / 2, L.tubTop, L.tubW / 2, 26);
     c.fillStyle = '#A6DAF0'; ell(c, w / 2, L.tubTop + 6, L.tubW / 2 - 14, 18);
+    }
     // pet
     const rinsing = bath.phase === 'rinse' && bath.drag === 'shower';
     bath.squish = Math.max(0, (bath.squish || 0) - dt * 3);
@@ -2088,12 +2149,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       c.fillStyle = `rgba(200,225,245,${.5 * a})`; circ(c, cl.x + ox + r * .3, cl.y + oy + r * .3, r * .35);
     }
     // tub front
-    c.fillStyle = '#FFFFFF'; c.strokeStyle = '#CFE0EA'; c.lineWidth = 3;
+    const drg = state.animal === 'dragon';
+    c.fillStyle = drg ? '#5A4A52' : '#FFFFFF'; c.strokeStyle = drg ? '#3B3038' : '#CFE0EA'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(L.tubL, L.tubTop); c.lineTo(L.tubR, L.tubTop);
     c.quadraticCurveTo(L.tubR, L.tubTop + L.tubH, L.tubR - 50, L.tubTop + L.tubH); c.lineTo(L.tubL + 50, L.tubTop + L.tubH);
     c.quadraticCurveTo(L.tubL, L.tubTop + L.tubH, L.tubL, L.tubTop); c.fill(); c.stroke();
-    c.fillStyle = '#EEF4F8'; c.fillRect(L.tubL + 20, L.tubTop + 14, L.tubW - 40, 8);
-    c.fillStyle = '#E3B341'; for (const k of [-1, 1]) ell(c, w / 2 + k * (L.tubW / 2 - 60), L.tubTop + L.tubH + 6, 16, 9);
+    if (drg) { c.fillStyle = '#6E5E66'; for (let i = 0; i < 9; i++) ell(c, L.tubL + 40 + i * (L.tubW - 80) / 8, L.tubTop + 8 + (i % 2) * 10, 22, 12); } else { c.fillStyle = '#EEF4F8'; c.fillRect(L.tubL + 20, L.tubTop + 14, L.tubW - 40, 8); }
+    if (!drg) { c.fillStyle = '#E3B341'; for (const k of [-1, 1]) ell(c, w / 2 + k * (L.tubW / 2 - 60), L.tubTop + L.tubH + 6, 16, 9); }
+    if (drg && Math.random() < .25) bath.parts.push({ x: L.tubL + 40 + Math.random() * (L.tubW - 80), y: L.tubTop, vx: (Math.random() - .5) * 10, vy: -40, life: 1.2, type: 'steam', s: 8 + Math.random() * 8 });
     // rim bubbles
     if (Math.random() < .05) bath.parts.push({ x: L.tubL + 30 + Math.random() * (L.tubW - 60), y: L.tubTop, vx: 0, vy: -30, life: 1, type: 'bubble', s: 3 + Math.random() * 3 });
     // soap dish + soap
@@ -2144,11 +2207,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (q.type === 'bubble') { c.strokeStyle = 'rgba(255,255,255,.95)'; c.fillStyle = 'rgba(200,235,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(q.x, q.y, q.s * 1.5, 0, 7); c.fill(); c.stroke(); }
       else if (q.type === 'drop') { if (q.y > L.tubTop + 10 && Math.abs(q.x - L.cx) < L.tubW / 2) q.life = 0; c.fillStyle = '#5FB4EA'; ell(c, q.x, q.y, 2, 6); }
       else if (q.type === 'spark') star(c, q.x, q.y, q.s, '#FFD166');
+      else if (q.type === 'steam') { c.fillStyle = 'rgba(255,255,255,.35)'; circ(c, q.x + Math.sin(q.life * 5) * 6, q.y, q.s * (1.6 - q.life * .5)); }
     }
     c.globalAlpha = 1;
     if (bath.done && time - bath.done > 2) {
       // clean! stay in the bathroom, ready for another bath
-      state.clean = 100; state.happy = clamp(state.happy + 8); state.health = clamp(state.health + 2); update();
+      state.clean = 100; state.happy = clamp(state.happy + 8); state.health = clamp(state.health + 2); update(); track('bath');
       openBath();
     }
   }
@@ -2160,7 +2224,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const BITES = 3;
   function kitchenMenu() {
     const A = ANIMALS[state.animal];
-    return [{ id: A.food, name: A.foodName, price: 0, hunger: 25, happy: 3 }, ...menuFor(state.animal)];
+    const B = basket(), fromGarden = SEEDS.filter(S => B[S.id] > 0).map(S => ({ id: S.id, name: `${S.name} מהגינה (×${B[S.id]})`, price: 0, hunger: 20, happy: 8, garden: true }));
+    return [...fromGarden, { id: A.food, name: A.foodName, price: 0, hunger: 25, happy: 3 }, ...menuFor(state.animal)];
   }
   function kitchenLayout() {
     const dpr = window.devicePixelRatio || 1, w = kcv.clientWidth, h = kcv.clientHeight;
@@ -2216,7 +2281,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
   function buyFood(T) {
     if (!kitchen || state.coins < T.price) return;
-    state.coins -= T.price; save();
+    state.coins -= T.price; if (T.garden) basket()[T.id]--; save();
     $('kitchenCoins').textContent = state.coins;
     if (T.price) sfx.coin();
     $('kMenu').hidden = true; kitchen.menu = false;
@@ -2253,7 +2318,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     }
     f.bites++; k.chompUntil = time + .35; k.biteCd = .5; sfx.eat();
     for (let i = 0; i < 7; i++) k.parts.push({ x: L.mouth.x, y: L.mouth.y + 6, vx: (Math.random() - .5) * 140, vy: -60 - Math.random() * 80, life: 1, type: 'crumb' });
-    if (f.bites >= BITES) {
+    if (f.bites >= BITES) { track('eat');
       const T = f.T;
       state.hunger = clamp(state.hunger + T.hunger); state.happy = clamp(state.happy + T.happy); state.clean = clamp(state.clean - 3);
       k.food = null; k.drag = false; save();
@@ -2288,6 +2353,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const k = kitchen, c = kctx, L = k.L, w = L.w, h = L.h;
     $('kitchenCoins').textContent = state.coins;
     c.clearRect(0, 0, w, h);
+    if (state.animal === 'dragon') { drawLavaKitchen(c, L, w, h, time); drawLavaOven(c, L, time); } else {
     // wall, window, lamp
     c.fillStyle = '#FFF1D6'; c.fillRect(0, 0, w, L.floorY);
     c.fillStyle = '#FBE3B8'; for (let x = 0; x < w; x += 36) for (let y = L.floorY - h * .34; y < L.floorY - h * .16; y += 18) if ((x / 36 + (y / 18 | 0)) % 2) c.fillRect(x, y, 36, 18);
@@ -2306,6 +2372,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     c.strokeStyle = '#B88152'; c.lineWidth = 2; for (let y = L.floorY + 22; y < h; y += 22) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
     // fridge
     drawFridge(c, L, time);
+    }
     // table and plate
     c.fillStyle = '#B9874F'; c.fillRect(L.tableX - 6, L.tableY, 12, L.floorY - L.tableY);
     c.fillStyle = '#E2445C'; c.beginPath(); c.ellipse(L.tableX, L.tableY, 58, 12, 0, 0, 7); c.fill();
@@ -2446,7 +2513,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   fcv.addEventListener('pointercancel', () => { if (fishg) fishg.target = null; });
 
   function finishFish() {
-    const F = fishg; F.over = nowS();
+    const F = fishg; F.over = nowS(); track('game'); track('catch', F.caught);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + Math.floor(F.caught / 2)));
     update();
     $('fishEndTitle').textContent = F.caught >= 25 ? fallInfo().champ : F.caught >= 10 ? 'כל הכבוד!' : 'נגמרו הלבבות';
@@ -2563,7 +2630,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   window.addEventListener('keyup', e => { if (flyg && [' ', 'ArrowUp', 'w', 'W'].includes(e.key)) flyPress(false); });
 
   function finishFly() {
-    const F = flyg; F.over = nowS(); F.holding = false;
+    const F = flyg; F.over = nowS(); F.holding = false; track('game'); trackBest('flyBest', F.score);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + F.score)); update();
     $('flyEndTitle').textContent = F.score >= 20 ? 'וואו! דרקון אלוף!' : F.score >= 8 ? 'כל הכבוד!' : 'אוי! התנגשנו';
     $('flyEndScore').textContent = F.score;
@@ -2784,7 +2851,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
 
   function finishDrive(flipped) {
-    const d = drive; d.over = performance.now() / 1000; stopEngine();
+    const d = drive; d.over = performance.now() / 1000; stopEngine(); track('game'); trackBest('driveBest', Math.round(((d.p1.x + d.p2.x) / 2 - 120) / 40));
     state.energy = clamp(state.energy - 8); state.hunger = clamp(state.hunger - 5); state.happy = clamp(state.happy + Math.min(12, 3 + d.got));
     if (flipped) { animalCall(); const a = audio(); if (a) { tone(400, a.currentTime, .3, 'triangle', .12, .5); } }
     update();
@@ -2953,6 +3020,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
   // ---- recording world: just the pet on a soft colored background (new color every visit)
   function drawTalkWorld(time) {
+    if (state.animal === 'dragon') { drawSkyTalk(time); return; }
     const col = TALK_COLORS[talkColor % TALK_COLORS.length];
     ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
     glow(W / 2, H * .5, Math.max(W, H) * .6, 'rgba(255,255,255,A)', .45);
@@ -2982,7 +3050,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     c.restore();
   }
   function drawCloset(time) {
-    // room
+    if (state.animal === 'dragon') drawCaveClosetBg(time); else {
     ctx.fillStyle = '#EBDDF5'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.35)';
     for (let y = 20; y < H * .88; y += 40) for (let x = (y / 40 % 2) * 20; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.fill(); }
@@ -2993,10 +3061,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const mx = W * .24, my = H * .4;
     ctx.fillStyle = '#E8B830'; ell(ctx, mx, my, 46, 64); ctx.fillStyle = '#D4ECF7'; ell(ctx, mx, my, 38, 56);
     ctx.fillStyle = 'rgba(255,255,255,.6)'; ell(ctx, mx - 14, my - 20, 6, 18, -.3);
+    }
     // wardrobe
     const B = closetBox();
     rrect(ctx, B.x0 - 10, B.top - 26, B.w + 20, B.bot - B.top + 36, 12, '#9A6644');
     rrect(ctx, B.x0 - 16, B.top - 34, B.w + 32, 16, 6, '#7A4C30');
+    if (state.animal === 'dragon') { ctx.fillStyle = '#E8B830'; for (const fx of [.02, .98]) ctx.fillRect(B.x0 - 10 + (B.w + 20) * fx - 6, B.top - 26, 12, B.bot - B.top + 36); ctx.fillRect(B.x0 - 16, B.top - 38, B.w + 32, 6); circ(ctx, B.x0 + B.w / 2, B.top - 30, 9); }
     // open doors
     poly(ctx, [[B.x0 - 10, B.top - 18], [B.x0 - 44, B.top - 6], [B.x0 - 44, B.bot - 6], [B.x0 - 10, B.bot + 6]], '#B57A4E');
     ctx.fillStyle = '#E8B830'; circ(ctx, B.x0 - 36, (B.top + B.bot) / 2, 4);
@@ -3017,6 +3087,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function yardLayout() { const g = groundY(); return { sign: { x: Math.max(70, W * .16), y: g - 70 }, bucket: { x: Math.max(150, W * .33), y: g - 4 }, car: { x: Math.min(W - 80, W * .82), y: g + 4 } }; }
   function drawYard(time) {
     const g = groundY();
+    if (state.animal === 'dragon') drawPeakBg(g, time); else {
     const sky = ctx.createLinearGradient(0, 0, 0, g); sky.addColorStop(0, '#A9D8EA'); sky.addColorStop(1, '#E4F4F1');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#FFE48A'; circ(ctx, W * .85, H * .2, 24);
@@ -3033,6 +3104,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = '#9DD39A'; ctx.beginPath(); ctx.moveTo(0, g); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, g + Math.sin(x * .05) * 3); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
     ctx.fillStyle = '#84C080'; for (let x = 12; x < W; x += 37) ell(ctx, x, g + 16 + (x % 3) * 5, 6, 3);
     for (let x = 30; x < W; x += 83) { ctx.fillStyle = x % 2 ? '#FF8FB1' : '#FFFFFF'; circ(ctx, x, g + 26, 4); ctx.fillStyle = '#FFD166'; circ(ctx, x, g + 26, 1.6); }
+    }
     if (game) return;
     // star-game sign
     const Y = yardLayout();
@@ -3073,6 +3145,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     return home;
   }
   function drawClinic(time) {
+    if (state.animal === 'dragon') { drawWizardClinic(time); return; }
     const C = clinicLayout(), g = C.g;
     ctx.fillStyle = '#DDF2EC'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, H * .55, W, g - H * .55);
@@ -3162,61 +3235,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
   function drawScene(time, inBed) {
-    const R = room(), g = R.g, night = inBed;
-    // wall with soft stripes
-    const wall = ctx.createLinearGradient(0, 0, 0, R.wallY);
-    wall.addColorStop(0, '#F3CFA0'); wall.addColorStop(1, '#EBB97F');
-    ctx.fillStyle = wall; ctx.fillRect(0, 0, W, R.wallY);
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 8; x < W; x += 34) ctx.fillRect(x, 0, 12, R.wallY);
-    ctx.fillStyle = '#C98A57'; ctx.fillRect(0, R.wallY - 34, W, 34);
-    ctx.fillStyle = '#B5784A'; ctx.fillRect(0, R.wallY - 36, W, 4);
-    // floor
-    ctx.fillStyle = '#B97A4A'; ctx.fillRect(0, R.wallY, W, H - R.wallY);
-    ctx.strokeStyle = '#A66B3F'; ctx.lineWidth = 2;
-    for (let y = R.wallY + 16, i = 0; y < H; y += 16, i++) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); for (let x = (i % 2) * 60; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x, y); ctx.stroke(); } }
-    // window on the right
-    const wx = W * .8, wy = H * .22, ww = Math.min(96, W * .2), wh = Math.min(84, H * .26);
-    const sky = ctx.createLinearGradient(0, wy - wh / 2, 0, wy + wh / 2);
-    sky.addColorStop(0, night ? '#1C1D45' : '#F7A26B'); sky.addColorStop(1, night ? '#3A3570' : '#FFD9A0');
-    ctx.fillStyle = sky; ctx.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
-    if (night) { ctx.fillStyle = '#FFF6C9'; circ(ctx, wx + ww * .18, wy - wh * .15, 10); for (let i = 0; i < 5; i++) { ctx.globalAlpha = .4 + .5 * (.5 + .5 * Math.sin(time * 2 + i)); star(ctx, wx - ww * .4 + i * ww * .17, wy - wh * .3 + (i % 2) * wh * .35, 2.2, '#FFFFFF'); } ctx.globalAlpha = 1; }
-    else { ctx.fillStyle = '#FFE48A'; circ(ctx, wx - ww * .15, wy + wh * .2, 13); }
-    ctx.strokeStyle = '#FFF4E4'; ctx.lineWidth = 5; ctx.strokeRect(wx - ww / 2, wy - wh / 2, ww, wh);
-    ctx.beginPath(); ctx.moveTo(wx, wy - wh / 2); ctx.lineTo(wx, wy + wh / 2); ctx.moveTo(wx - ww / 2, wy); ctx.lineTo(wx + ww / 2, wy); ctx.stroke();
-    ctx.fillStyle = '#C9504A'; ctx.fillRect(wx - ww / 2 - 16, wy - wh / 2 - 10, 18, wh + 24); ctx.fillRect(wx + ww / 2 - 2, wy - wh / 2 - 10, 18, wh + 24);
-    ctx.fillStyle = '#8A5A3B'; ctx.fillRect(wx - ww / 2 - 22, wy - wh / 2 - 14, ww + 44, 5);
-    // picture on the wall: a fish for the cat
-    const px = W * .47, py = H * .2;
-    ctx.fillStyle = '#8A5A3B'; ctx.fillRect(px - 32, py - 24, 64, 48); ctx.fillStyle = '#FFF4E4'; ctx.fillRect(px - 26, py - 18, 52, 36);
-    drawFood(ctx, ANIMALS[state.animal].food, px, py, 14);
-    // ceiling lamp
-    const lx = W * .58;
-    ctx.strokeStyle = '#6B4A35'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 34); ctx.stroke();
-    ctx.fillStyle = '#E8735A'; ctx.beginPath(); ctx.moveTo(lx - 24, 54); ctx.lineTo(lx + 24, 54); ctx.lineTo(lx + 10, 32); ctx.lineTo(lx - 10, 32); ctx.fill();
-    ctx.fillStyle = night ? '#8A6A50' : '#FFF3B0'; circ(ctx, lx, 56, 7);
-    // rug
-    ctx.fillStyle = '#C9504A'; ell(ctx, R.home, g + 8, Math.min(120, W * .22), 18);
-    ctx.fillStyle = '#F0A46A'; ell(ctx, R.home, g + 8, Math.min(96, W * .18), 12);
-    ctx.fillStyle = '#C9504A'; ell(ctx, R.home, g + 8, Math.min(60, W * .11), 6);
-    // plant
-    const plx = W - 26;
-    ctx.fillStyle = '#4E9A5A'; for (const [dx, dy, r] of [[-10, -50, .5], [8, -56, -.4], [0, -66, 0], [-14, -36, .9], [12, -38, -.9]]) ell(ctx, plx + dx, g + dy, 7, 18, r);
-    ctx.fillStyle = '#C46A3E'; ctx.beginPath(); ctx.moveTo(plx - 16, g - 26); ctx.lineTo(plx + 16, g - 26); ctx.lineTo(plx + 12, g); ctx.lineTo(plx - 12, g); ctx.fill();
-    // bed
-    const L = R.bx - R.bw / 2, Rt = R.bx + R.bw / 2;
-    ctx.fillStyle = '#7A4C30'; ctx.fillRect(L + 6, g - 10, 8, 14); ctx.fillRect(Rt - 14, g - 10, 8, 14);
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(L, g - 120, 22, 124, 8) : ctx.rect(L, g - 120, 22, 124); ctx.fill();
-    ctx.fillStyle = '#8F5A39'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(Rt - 16, g - 66, 16, 70, 6) : ctx.rect(Rt - 16, g - 66, 16, 70); ctx.fill();
-    ctx.fillStyle = '#8F5A39'; ctx.fillRect(L + 10, g - 26, R.bw - 20, 18);
-    ctx.fillStyle = '#FFF8EE'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(L + 14, R.bedTop - 6, R.bw - 30, 22, 8) : ctx.rect(L + 14, R.bedTop - 6, R.bw - 30, 22); ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ell(ctx, L + 44, R.bedTop - 10, 26, 13);
-    ctx.fillStyle = '#F2E4D2'; ell(ctx, L + 44, R.bedTop - 7, 20, 6);
-    if (!inBed) drawBlanket(R, 0);
-    // sconce above the bed
-    ctx.fillStyle = '#E8B04A'; ctx.beginPath(); ctx.moveTo(R.sconce.x - 14, R.sconce.y + 8); ctx.lineTo(R.sconce.x + 14, R.sconce.y + 8); ctx.lineTo(R.sconce.x + 8, R.sconce.y - 10); ctx.lineTo(R.sconce.x - 8, R.sconce.y - 10); ctx.fill();
-    ctx.fillStyle = '#8A5A3B'; ctx.fillRect(R.sconce.x - 2, R.sconce.y + 8, 4, 10);
-    // warm light everywhere (day)
-    if (!night) { glow(lx, 60, Math.max(W, H) * .55, 'rgba(255,214,140,A)', .32); glow(R.sconce.x, R.sconce.y, 110, 'rgba(255,200,120,A)', .4); }
+    const R = room(), g = R.g, night = inBed, dragon = state.animal === 'dragon';
+    if (dragon) drawCaveBase(R, time); else drawRoomBase(R, time, night);
+    drawDecor(time, false);
+    if (dragon) drawNest(R, inBed); else drawBed(R, inBed);
+    // warm light (day)
+    if (!night) {
+      if (dragon) { glow(R.sconce.x, R.sconce.y, 150, 'rgba(255,150,60,A)', .5); glow(W * .86, g - 30, 140, 'rgba(255,210,90,A)', .35); }
+      else { glow(W * .58, 60, Math.max(W, H) * .55, 'rgba(255,214,140,A)', .32); glow(R.sconce.x, R.sconce.y, 110, 'rgba(255,200,120,A)', .4); }
+    }
+    if (anim.decorMode) drawDecor(time, true);
     // gift
     if (giftReady() && !game) {
       const p = giftPos(), bob = reduce ? 0 : Math.abs(Math.sin(time * 3)) * 5;
@@ -3235,7 +3263,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawBlanket(R, u) {
     const L = R.bx - R.bw / 2, top = u ? R.bedTop - u * .55 : R.bedTop - 2;
     const x0 = u ? L + 26 : L + R.bw * .45, x1 = R.bx + R.bw / 2 - 12;
-    ctx.fillStyle = '#5B7FD1'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, R.g - 10 - top, 10) : ctx.rect(x0, top, x1 - x0, R.g - 10 - top); ctx.fill();
+    ctx.fillStyle = state.animal === 'dragon' ? '#6E9E4B' : '#5B7FD1'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, R.g - 10 - top, 10) : ctx.rect(x0, top, x1 - x0, R.g - 10 - top); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.25)'; for (let x = x0 + 12; x < x1 - 6; x += 18) ctx.fillRect(x, top + 12, 6, R.g - 24 - top);
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, 10, 5) : ctx.rect(x0, top, x1 - x0, 10); ctx.fill();
   }
@@ -3248,6 +3276,779 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // ---- the room's fixed parts (everything else is furniture the player buys)
+  function drawRoomBase(R, time, night) {
+    const wall = ctx.createLinearGradient(0, 0, 0, R.wallY);
+    wall.addColorStop(0, '#F3CFA0'); wall.addColorStop(1, '#EBB97F');
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, W, R.wallY);
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 8; x < W; x += 34) ctx.fillRect(x, 0, 12, R.wallY);
+    ctx.fillStyle = '#C98A57'; ctx.fillRect(0, R.wallY - 34, W, 34);
+    ctx.fillStyle = '#B5784A'; ctx.fillRect(0, R.wallY - 36, W, 4);
+    ctx.fillStyle = '#B97A4A'; ctx.fillRect(0, R.wallY, W, H - R.wallY);
+    ctx.strokeStyle = '#A66B3F'; ctx.lineWidth = 2;
+    for (let y = R.wallY + 16, i = 0; y < H; y += 16, i++) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); for (let x = (i % 2) * 60; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x, y); ctx.stroke(); } }
+    const lx = W * .58;
+    ctx.strokeStyle = '#6B4A35'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 34); ctx.stroke();
+    poly(ctx, [[lx - 24, 54], [lx + 24, 54], [lx + 10, 32], [lx - 10, 32]], '#E8735A');
+    ctx.fillStyle = night ? '#8A6A50' : '#FFF3B0'; circ(ctx, lx, 56, 7);
+    poly(ctx, [[R.sconce.x - 14, R.sconce.y + 8], [R.sconce.x + 14, R.sconce.y + 8], [R.sconce.x + 8, R.sconce.y - 10], [R.sconce.x - 8, R.sconce.y - 10]], '#E8B04A');
+    ctx.fillStyle = '#8A5A3B'; ctx.fillRect(R.sconce.x - 2, R.sconce.y + 8, 4, 10);
+  }
+  // the dragon's home: a cave with crystals, a torch and a pile of treasure
+  function drawCaveBase(R, time) {
+    const wall = ctx.createLinearGradient(0, 0, 0, R.wallY);
+    wall.addColorStop(0, '#2B2233'); wall.addColorStop(1, '#4A3A4E');
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, W, R.wallY);
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 26; i++) ell(ctx, hash(i) * W, hash(i + 9) * R.wallY, 20 + hash(i + 3) * 40, 12 + hash(i + 5) * 20, hash(i) * 3);
+    ctx.fillStyle = '#231B2A'; for (let x = -10, i = 0; x < W; x += 46, i++) poly(ctx, [[x, 0], [x + 40, 0], [x + 20, 30 + hash(i) * 40]], '#231B2A');
+    ctx.fillStyle = '#3A2F3C'; ctx.fillRect(0, R.wallY, W, H - R.wallY);
+    ctx.fillStyle = '#463A48'; for (let i = 0; i < 18; i++) ell(ctx, hash(i + 20) * W, R.wallY + 10 + hash(i + 30) * (H - R.wallY), 26, 8);
+    // glowing crystals
+    for (const [fx, fy, col] of [[.08, .5, '#7EE0FF'], [.45, .2, '#C79BFF'], [.7, .45, '#7EE0FF']]) {
+      const x = W * fx, y = R.wallY * fy, p = .6 + .4 * Math.sin(time * 2 + fx * 9);
+      ctx.globalAlpha = p; poly(ctx, [[x, y - 18], [x + 8, y], [x, y + 10], [x - 8, y]], col); poly(ctx, [[x + 10, y - 8], [x + 15, y + 2], [x + 10, y + 10], [x + 6, y + 2]], col); ctx.globalAlpha = 1;
+    }
+    // torch on the wall
+    const t = R.sconce, fl = 1 + Math.sin(time * 14) * .12;
+    ctx.fillStyle = '#6B4A35'; ctx.fillRect(t.x - 3, t.y, 6, 26);
+    poly(ctx, [[t.x - 9 * fl, t.y], [t.x, t.y - 26 * fl], [t.x + 9 * fl, t.y]], '#FF8A3C'); poly(ctx, [[t.x - 4, t.y], [t.x, t.y - 14 * fl], [t.x + 4, t.y]], '#FFE27A');
+    // pile of treasure
+    const tx = W * .88, g = R.g;
+    for (let i = 0; i < 26; i++) { const a = hash(i + 40), b = hash(i + 60); ctx.fillStyle = i % 5 ? '#F5C030' : '#E8A90C'; ell(ctx, tx + (a - .5) * 110 * (1 - b * .6), g - b * 46, 9, 5); }
+    star(ctx, tx - 6, g - 50 + Math.sin(time * 3) * 2, 6, '#FFFFFF');
+    poly(ctx, [[tx + 18, g - 30], [tx + 34, g - 30], [tx + 30, g - 16], [tx + 22, g - 16]], '#E04848');
+  }
+  function drawBed(R, inBed) {
+    const g = R.g, L = R.bx - R.bw / 2, Rt = R.bx + R.bw / 2;
+    ctx.fillStyle = '#7A4C30'; ctx.fillRect(L + 6, g - 10, 8, 14); ctx.fillRect(Rt - 14, g - 10, 8, 14);
+    rrect(ctx, L, g - 120, 22, 124, 8, '#7A4C30');
+    rrect(ctx, Rt - 16, g - 66, 16, 70, 6, '#8F5A39');
+    ctx.fillStyle = '#8F5A39'; ctx.fillRect(L + 10, g - 26, R.bw - 20, 18);
+    rrect(ctx, L + 14, R.bedTop - 6, R.bw - 30, 22, 8, '#FFF8EE');
+    ctx.fillStyle = '#FFFFFF'; ell(ctx, L + 44, R.bedTop - 10, 26, 13);
+    ctx.fillStyle = '#F2E4D2'; ell(ctx, L + 44, R.bedTop - 7, 20, 6);
+    if (!inBed) drawBlanket(R, 0);
+  }
+  // the dragon sleeps in a nest of twigs
+  function drawNest(R, inBed) {
+    const g = R.g;
+    ctx.fillStyle = '#6B4A2F'; ell(ctx, R.bx, g - 14, R.bw * .5, 26);
+    ctx.fillStyle = '#C9A05A'; ell(ctx, R.bx, R.bedTop - 2, R.bw * .42, 12);
+    ctx.strokeStyle = '#8A6239'; ctx.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const x = R.bx - R.bw * .45 + i * R.bw * .11; ctx.beginPath(); ctx.moveTo(x, g - 30); ctx.quadraticCurveTo(x + 12, g - 4, x + 26, g - 22); ctx.stroke(); }
+    if (!inBed) drawBlanket(R, 0);
+  }
+
+  // ---- furniture the player can buy and place (home decor)
+  const DECOR = [
+    ['ball', 'כדור', 8, 'floor', 28, 28, (c, x, y, t) => { c.fillStyle = '#E8455A'; circ(c, x, y - 14, 14); c.fillStyle = '#FFFFFF'; ell(c, x - 3, y - 18, 5, 12, .4); c.fillStyle = '#4C9FE6'; ell(c, x + 6, y - 12, 3, 9, .4); }],
+    ['cactus', 'קקטוס', 10, 'floor', 32, 56, (c, x, y) => { rrect(c, x - 8, y - 50, 16, 34, 8, '#5DB04F'); rrect(c, x - 18, y - 40, 8, 16, 4, '#5DB04F'); rrect(c, x + 10, y - 44, 8, 14, 4, '#5DB04F'); poly(c, [[x - 14, y - 16], [x + 14, y - 16], [x + 10, y], [x - 10, y]], '#C46A3E'); c.fillStyle = '#FF8FB1'; circ(c, x, y - 52, 4); }],
+    ['bowl', 'קערת אוכל', 12, 'floor', 44, 20, (c, x, y) => { poly(c, [[x - 22, y - 16], [x + 22, y - 16], [x + 16, y], [x - 16, y]], '#4C9FE6'); c.fillStyle = '#C98B4C'; ell(c, x, y - 16, 20, 5); }],
+    ['picture', 'תמונה', 15, 'wall', 64, 48, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 32, y - 24, 64, 48); c.fillStyle = '#FFF4E4'; c.fillRect(x - 26, y - 18, 52, 36); drawFood(c, ANIMALS[state.animal].food, x, y, 14); }],
+    ['rug', 'שטיח', 15, 'floor', 150, 26, (c, x, y) => { c.fillStyle = '#C9504A'; ell(c, x, y - 12, 75, 14); c.fillStyle = '#F0A46A'; ell(c, x, y - 12, 58, 9); c.fillStyle = '#C9504A'; ell(c, x, y - 12, 34, 5); }],
+    ['plant', 'עציץ', 18, 'floor', 44, 80, (c, x, y) => { c.fillStyle = '#4E9A5A'; for (const [dx, dy, r] of [[-10, -50, .5], [8, -56, -.4], [0, -66, 0], [-14, -36, .9], [12, -38, -.9]]) ell(c, x + dx, y + dy, 7, 18, r); poly(c, [[x - 16, y - 26], [x + 16, y - 26], [x + 12, y], [x - 12, y]], '#C46A3E'); }],
+    ['starposter', 'פוסטר כוכבים', 20, 'wall', 56, 72, (c, x, y) => { rrect(c, x - 28, y - 36, 56, 72, 4, '#2E3A6E'); star(c, x, y - 6, 14, '#FFD166'); star(c, x - 14, y + 18, 5, '#FFFFFF'); star(c, x + 15, y - 24, 4, '#FFFFFF'); }],
+    ['clock', 'שעון', 22, 'wall', 46, 46, (c, x, y) => { c.fillStyle = '#8A5A3B'; circ(c, x, y, 23); c.fillStyle = '#FFFDF6'; circ(c, x, y, 18); const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * Math.PI * 2, m = d.getMinutes() / 60 * Math.PI * 2; c.strokeStyle = '#23213D'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(h) * 9, y - Math.cos(h) * 9); c.moveTo(x, y); c.lineTo(x + Math.sin(m) * 14, y - Math.cos(m) * 14); c.stroke(); }],
+    ['window', 'חלון', 30, 'wall', 100, 88, (c, x, y) => { const sky = c.createLinearGradient(0, y - 42, 0, y + 42); sky.addColorStop(0, '#F7A26B'); sky.addColorStop(1, '#FFD9A0'); c.fillStyle = sky; c.fillRect(x - 48, y - 42, 96, 84); c.fillStyle = '#FFE48A'; circ(c, x - 14, y + 16, 12); c.strokeStyle = '#FFF4E4'; c.lineWidth = 5; c.strokeRect(x - 48, y - 42, 96, 84); c.beginPath(); c.moveTo(x, y - 42); c.lineTo(x, y + 42); c.moveTo(x - 48, y); c.lineTo(x + 48, y); c.stroke(); c.fillStyle = '#C9504A'; c.fillRect(x - 64, y - 50, 18, 104); c.fillRect(x + 46, y - 50, 18, 104); }],
+    ['teddy', 'דובי', 30, 'floor', 50, 60, (c, x, y) => { const b = '#B07A4C'; c.fillStyle = b; ell(c, x, y - 18, 18, 18); circ(c, x, y - 44, 14); circ(c, x - 12, y - 56, 6); circ(c, x + 12, y - 56, 6); circ(c, x - 18, y - 6, 7); circ(c, x + 18, y - 6, 7); c.fillStyle = '#E8C9A0'; ell(c, x, y - 40, 7, 5); ell(c, x, y - 16, 10, 10); c.fillStyle = '#23213D'; circ(c, x - 5, y - 47, 2); circ(c, x + 5, y - 47, 2); circ(c, x, y - 42, 2); }],
+    ['shelf', 'מדף ספרים', 35, 'wall', 96, 44, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 48, y + 14, 96, 8); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0', '#F28C38'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 44 + i * 14, y - 18 + (i % 2) * 6, 11, 32 - (i % 2) * 6); }); }],
+    ['garland', 'שרשרת אורות', 40, 'wall', 170, 34, (c, x, y, t) => { c.strokeStyle = '#3E3A44'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 85, y - 12); c.quadraticCurveTo(x, y + 26, x + 85, y - 12); c.stroke(); const cols = ['#FF6F91', '#FFD166', '#6FD3FF', '#7EE08A']; for (let i = 0; i < 9; i++) { const u = i / 8, px = x - 85 + u * 170, py = y - 12 + 4 * 19 * u * (1 - u); c.globalAlpha = .55 + .45 * Math.sin((t || 0) * 4 + i); c.fillStyle = cols[i % 4]; ell(c, px, py + 6, 4, 6); c.globalAlpha = 1; } }],
+    ['toybox', 'תיבת צעצועים', 45, 'floor', 76, 56, (c, x, y) => { rrect(c, x - 38, y - 42, 76, 42, 6, '#4C9FE6'); rrect(c, x - 40, y - 50, 80, 12, 5, '#3B82C4'); c.fillStyle = '#E8455A'; circ(c, x - 18, y - 54, 9); poly(c, [[x + 6, y - 50], [x + 22, y - 66], [x + 30, y - 50]], '#F5C030'); star(c, x, y - 22, 8, '#FFD166'); }],
+    ['floorlamp', 'מנורה עומדת', 50, 'floor', 44, 150, (c, x, y) => { c.fillStyle = '#5A4A3A'; c.fillRect(x - 2, y - 120, 4, 116); ell(c, x, y - 3, 16, 4); poly(c, [[x - 20, y - 112], [x + 20, y - 112], [x + 12, y - 142], [x - 12, y - 142]], '#F5C030'); }],
+    ['beanbag', 'פוף', 55, 'floor', 76, 52, (c, x, y) => { c.fillStyle = '#9B6BE0'; ell(c, x, y - 22, 38, 24); c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, x - 10, y - 32, 14, 7, -.3); }],
+    ['armchair', 'כורסה', 70, 'floor', 96, 84, (c, x, y) => { rrect(c, x - 40, y - 82, 80, 52, 14, '#3FB56A'); rrect(c, x - 48, y - 46, 96, 36, 10, '#35A05D'); rrect(c, x - 50, y - 58, 18, 46, 8, '#2E8F52'); rrect(c, x + 32, y - 58, 18, 46, 8, '#2E8F52'); c.fillStyle = '#5A4A3A'; c.fillRect(x - 40, y - 10, 6, 10); c.fillRect(x + 34, y - 10, 6, 10); }],
+    ['fishbowl', 'אקווריום קטן', 75, 'floor', 54, 70, (c, x, y, t) => { rrect(c, x - 20, y - 22, 40, 22, 4, '#8A5A3B'); c.fillStyle = 'rgba(160,215,245,.75)'; circ(c, x, y - 46, 24); drawFishItem(c, x + Math.sin((t || 0) * 1.5) * 8, y - 46, 0, false, .45); c.fillStyle = 'rgba(255,255,255,.5)'; ell(c, x - 10, y - 56, 4, 7, -.5); }],
+    ['guitar', 'גיטרה', 85, 'floor', 40, 110, (c, x, y) => { c.fillStyle = '#C46A3E'; ell(c, x, y - 22, 18, 20); ell(c, x, y - 50, 13, 14); c.fillStyle = '#3A2A22'; circ(c, x, y - 34, 6); c.fillRect(x - 3, y - 104, 6, 56); c.fillStyle = '#5A4A3A'; c.fillRect(x - 6, y - 110, 12, 10); }],
+    ['desk', 'שולחן כתיבה', 90, 'floor', 120, 84, (c, x, y) => { c.fillStyle = '#8F5A39'; c.fillRect(x - 60, y - 66, 120, 10); c.fillRect(x - 56, y - 56, 8, 56); c.fillRect(x + 48, y - 56, 8, 56); rrect(c, x + 10, y - 56, 36, 30, 3, '#7A4C30'); c.fillStyle = '#F5C030'; ell(c, x - 26, y - 70, 10, 4); poly(c, [[x - 34, y - 86], [x - 18, y - 86], [x - 14, y - 72], [x - 38, y - 72]], '#E8455A'); }],
+    ['bookshelf', 'כוננית', 100, 'floor', 80, 140, (c, x, y) => { rrect(c, x - 40, y - 140, 80, 140, 4, '#8F5A39'); for (let r = 0; r < 4; r++) { c.fillStyle = '#6B4229'; c.fillRect(x - 34, y - 132 + r * 34, 68, 30); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 32 + i * 13, y - 128 + r * 34 + (i + r) % 3 * 3, 10, 26 - (i + r) % 3 * 3); }); } }],
+    ['sofa', 'ספה', 130, 'floor', 170, 86, (c, x, y) => { rrect(c, x - 76, y - 84, 152, 50, 16, '#E8735A'); rrect(c, x - 84, y - 48, 168, 38, 12, '#D9634A'); rrect(c, x - 88, y - 64, 22, 54, 10, '#C9533B'); rrect(c, x + 66, y - 64, 22, 54, 10, '#C9533B'); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x - 2, y - 80, 4, 40); c.fillStyle = '#5A4A3A'; c.fillRect(x - 74, y - 10, 8, 10); c.fillRect(x + 66, y - 10, 8, 10); }],
+    ['tv', 'טלוויזיה', 150, 'wall', 116, 74, (c, x, y, t) => { rrect(c, x - 58, y - 37, 116, 74, 8, '#23213D'); const g2 = c.createLinearGradient(x - 50, 0, x + 50, 0); g2.addColorStop(0, '#6FD3FF'); g2.addColorStop(1, '#9B6BE0'); c.fillStyle = g2; c.fillRect(x - 50, y - 29, 100, 58); star(c, x + Math.sin((t || 0) * 1.3) * 30, y, 10, '#FFD166'); }],
+    ['aquarium', 'אקווריום גדול', 180, 'floor', 124, 110, (c, x, y, t) => { rrect(c, x - 56, y - 36, 112, 36, 4, '#5A4A3A'); c.fillStyle = 'rgba(120,200,240,.8)'; c.fillRect(x - 60, y - 108, 120, 72); c.fillStyle = '#E9D29B'; c.fillRect(x - 60, y - 46, 120, 10); c.fillStyle = '#4E9A5A'; for (const dx of [-40, -30, 36]) ell(c, x + dx, y - 58, 4, 14, .2); const tt = t || 0; drawFishItem(c, x + Math.sin(tt) * 36, y - 82, 0, false, .5); drawFishItem(c, x - Math.sin(tt * .8 + 1) * 30, y - 62, 0, true, .4); c.strokeStyle = '#3E3A44'; c.lineWidth = 3; c.strokeRect(x - 60, y - 108, 120, 72); }],
+  ].map(([id, name, price, place, w, h, draw]) => ({ id, name, price, place, w, h, draw }));
+  const DECOR_BY_ID = Object.fromEntries(DECOR.map(d => [d.id, d]));
+  const decorState = () => (state.decor = state.decor || { owned: {}, placed: [] });
+  function decorBox(p) {
+    const d = DECOR_BY_ID[p.id], x = p.fx * W, y = p.fy * H;
+    return d.place === 'floor' ? { x0: x - d.w / 2, y0: y - d.h, x1: x + d.w / 2, y1: y, x, y } : { x0: x - d.w / 2, y0: y - d.h / 2, x1: x + d.w / 2, y1: y + d.h / 2, x, y };
+  }
+  function decorOrder() {
+    const P = decorState().placed.filter(p => DECOR_BY_ID[p.id]);
+    return [...P.filter(p => DECOR_BY_ID[p.id].place === 'wall'), ...P.filter(p => DECOR_BY_ID[p.id].place === 'floor').sort((a, b) => a.fy - b.fy)];
+  }
+  function drawDecor(time, overlay) {
+    for (const p of decorOrder()) {
+      const d = DECOR_BY_ID[p.id], b = decorBox(p);
+      if (!overlay) { d.draw(ctx, b.x, b.y, time); continue; }
+      const sel = anim.decorSel === p;
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = sel ? '#F2694B' : 'rgba(255,255,255,.85)'; ctx.lineWidth = sel ? 3 : 2;
+      ctx.strokeRect(b.x0 - 4, b.y0 - 4, b.x1 - b.x0 + 8, b.y1 - b.y0 + 8); ctx.setLineDash([]);
+      if (sel) { // trash button
+        const tx = b.x1 + 4, ty = b.y0 - 4;
+        ctx.fillStyle = '#E8455A'; circ(ctx, tx, ty, 15);
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.strokeRect(tx - 5, ty - 3, 10, 10); ctx.beginPath(); ctx.moveTo(tx - 7, ty - 5); ctx.lineTo(tx + 7, ty - 5); ctx.moveTo(tx - 2, ty - 8); ctx.lineTo(tx + 2, ty - 8); ctx.stroke();
+      }
+    }
+  }
+  function clampDecor(p) {
+    const d = DECOR_BY_ID[p.id], R = room();
+    p.fx = Math.max(d.w / 2 / W, Math.min(1 - d.w / 2 / W, p.fx));
+    if (d.place === 'floor') p.fy = Math.max((R.wallY + 14) / H, Math.min((H - 4) / H, p.fy));
+    else p.fy = Math.max((24 + d.h / 2) / H, Math.min((R.wallY - 40 - d.h / 2) / H, p.fy));
+  }
+  function placeDecor(id) {
+    const d = DECOR_BY_ID[id], R = room();
+    const p = { id, fx: .5 + (Math.random() - .5) * .3, fy: d.place === 'floor' ? (R.g + 6) / H : .3 };
+    clampDecor(p); decorState().placed.push(p); anim.decorSel = p; sfx.pop(); save(); buildDecorBar(); $('decorItems').hidden = true; // close the catalog so the room is free to drag in
+  }
+  function buildDecorBar() {
+    const box = $('decorItems'); box.innerHTML = '';
+    const D = decorState();
+    for (const d of DECOR) {
+      const placed = D.placed.some(p => p.id === d.id), owned = !!D.owned[d.id];
+      box.append(itemButton(d.name, d.price, c => {
+        c.save(); const k = Math.min(56 / d.w, 56 / d.h, 1.2); c.translate(36, 36); c.scale(k, k);
+        d.draw(c, 0, d.place === 'floor' ? d.h / 2 : 0, 0); c.restore();
+      }, () => {
+        if (placed) { anim.decorSel = D.placed.find(p => p.id === d.id); return; }
+        if (!owned) { if (state.coins < d.price) return; state.coins -= d.price; D.owned[d.id] = true; sfx.coin(); track('decor'); }
+        placeDecor(d.id); update();
+      }, { worn: placed, disabled: !owned && state.coins < d.price, priceText: placed ? 'בחדר' : owned ? 'להציב' : null }));
+    }
+  }
+  function setDecorMode(on) {
+    anim.decorMode = on; anim.decorSel = null; anim.decorDrag = null;
+    $('decorBar').hidden = !on; closeSheet();
+    if (on) { anim.petX = null; buildDecorBar(); $('decorItems').hidden = false; }
+    save(); render();
+  }
+  function decorDown(x, y, e) {
+    const sel = anim.decorSel;
+    if (sel) { const b = decorBox(sel); if (Math.hypot(x - (b.x1 + 4), y - (b.y0 - 4)) < 18) { // remove from the room (it stays yours)
+      const D = decorState(); D.placed = D.placed.filter(p => p !== sel); anim.decorSel = null; sfx.pop(); save(); buildDecorBar(); return; } }
+    const hit = [...decorOrder()].reverse().find(p => { const b = decorBox(p); return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; });
+    if (hit) { anim.decorSel = hit; anim.decorDrag = { p: hit, ox: hit.fx * W - x, oy: hit.fy * H - y }; cv.setPointerCapture(e.pointerId); }
+    else anim.decorSel = null;
+  }
+  cv.addEventListener('pointermove', e => {
+    const D = anim.decorDrag; if (!D) return;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / ZOOM, y = (e.clientY - r.top) / ZOOM;
+    D.p.fx = (x + D.ox) / W; D.p.fy = (y + D.oy) / H; clampDecor(D.p);
+  });
+  const decorUp = () => { if (anim.decorDrag) { anim.decorDrag = null; save(); } };
+  cv.addEventListener('pointerup', decorUp); cv.addEventListener('pointercancel', decorUp);
+  $('decorBtn').onclick = () => setDecorMode(!anim.decorMode);
+  $('decorDone').onclick = () => setDecorMode(false);
+  $('decorCat').onclick = () => { $('decorItems').hidden = !$('decorItems').hidden; };
+
+  // ---- change the pet's name and color any time
+  $('editBtn').onclick = () => openSheet('profile');
+
+  // ================= progress: stats, daily tasks, sticker album =================
+  const stats = () => (state.stats = state.stats || {});
+  function track(ev, n = 1) {
+    if (!state) return;
+    const S = stats(); S[ev] = (S[ev] || 0) + n;
+    const D = ensureDaily(); if (D.ids.some(id => TASKS[id].ev === ev)) D.prog[ev] = (D.prog[ev] || 0) + n;
+    checkStickers(); refreshTasksBadge(); save();
+  }
+  function trackBest(ev, v) { const S = stats(); if (v > (S[ev] || 0)) { S[ev] = v; checkStickers(); save(); } }
+  let toastTimer;
+  function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2600); }
+
+  // daily tasks: 3 a day, the same 3 all day
+  const TASKS = {
+    eat:   { ev: 'eat',   need: 3, name: 'להאכיל 3 פעמים', icon: ['food', 'pizza'] },
+    bath:  { ev: 'bath',  need: 1, name: 'לקלח במקלחת', icon: ['bubble'] },
+    game:  { ev: 'game',  need: 2, name: 'לשחק 2 משחקים בחצר', icon: ['star'] },
+    sing:  { ev: 'sing',  need: 1, name: 'לשיר שיר', icon: ['note'] },
+    talk:  { ev: 'talk',  need: 1, name: 'להקליט משפט', icon: ['mic'] },
+    pet:   { ev: 'pet',   need: 5, name: 'ללטף 5 פעמים', icon: ['heart'] },
+    dress: { ev: 'dress', need: 1, name: 'לקנות בגד בארון', icon: ['shirt'] },
+    water: { ev: 'water', need: 3, name: 'להשקות 3 פעמים בגינה', icon: ['food', 'carrot'], age: 1 },
+    sell:  { ev: 'sell',  need: 2, name: 'למכור 2 ירקות בשוק', icon: ['coin'], age: 2 },
+    shell: { ev: 'shell', need: 5, name: 'לאסוף 5 צדפים בחוף', icon: ['shell'], age: 3 },
+  };
+  function ensureDaily() {
+    const today2 = new Date().toDateString();
+    if (!state.daily || state.daily.day !== today2) {
+      const pool = Object.keys(TASKS).filter(id => !TASKS[id].age || ageDay() >= TASKS[id].age);
+      let seed = 0; for (const ch of today2 + state.animal) seed = (seed * 31 + ch.charCodeAt(0)) % 99991;
+      const ids = []; while (ids.length < 3 && pool.length) { seed = (seed * 9301 + 49297) % 233280; ids.push(pool.splice(seed % pool.length, 1)[0]); }
+      state.daily = { day: today2, ids, prog: {}, claimed: false };
+    }
+    return state.daily;
+  }
+  const taskDone = id => (ensureDaily().prog[TASKS[id].ev] || 0) >= TASKS[id].need;
+  function refreshTasksBadge() {
+    if (!state || !$('tasksBadge')) return;
+    const D = ensureDaily(), left = D.ids.filter(id => !taskDone(id)).length, b = $('tasksBadge');
+    b.hidden = D.claimed; b.textContent = left ? left : '!';
+  }
+  $('tasksBtn').onclick = () => (sheetKind === 'tasks' ? closeSheet() : openSheet('tasks'));
+  $('albumBtn').onclick = () => (sheetKind === 'album' ? closeSheet() : openSheet('album'));
+
+  // sticker album
+  const STICKERS = [
+    ['eat1', 'ארוחה ראשונה', S => S.eat >= 1, ['food', 'cookie'], '#FFD27A'],
+    ['eat25', 'גורמה', S => S.eat >= 25, ['food', 'cake'], '#FF9EC4'],
+    ['bath1', 'נקי ומבריק', S => S.bath >= 1, ['bubble'], '#8ECDF5'],
+    ['bath10', 'אלוף הניקיון', S => S.bath >= 10, ['bubble'], '#4C9FE6'],
+    ['pet20', 'חברים טובים', S => S.pet >= 20, ['heart'], '#FF8FB1'],
+    ['sing10', 'זמר', S => S.sing >= 10, ['note'], '#B79CF0'],
+    ['talk10', 'פטפטן', S => S.talk >= 10, ['mic'], '#7ED9A0'],
+    ['game5', 'שחקן', S => S.game >= 5, ['star'], '#FFD166'],
+    ['game30', 'שחקן אלוף', S => S.game >= 30, ['star'], '#F5C030'],
+    ['catch30', 'תופס מהיר', S => S.catch >= 30, ['fish'], '#8FD3F4'],
+    ['fly10', 'טייס דרקונים', S => S.flyBest >= 10, ['star'], '#E04848'],
+    ['drive', 'נהג אמיץ', S => S.driveBest >= 100, ['car'], '#E8735A'],
+    ['age3', 'גדל וגדל', () => ageDay() >= 3, ['cake'], '#FFB0C4'],
+    ['age7', 'כבר גדול', () => ageDay() >= 7, ['cake'], '#F28C38'],
+    ['age14', 'שבועיים יחד', () => ageDay() >= 14, ['heart'], '#E8455A'],
+    ['dress1', 'אופנתי', S => S.dress >= 1, ['shirt'], '#9B6BE0'],
+    ['dress10', 'מלך האופנה', () => (state.owned || []).length >= 10, ['crown'], '#F5C030'],
+    ['decor1', 'מעצב', S => S.decor >= 1, ['sofa'], '#E8735A'],
+    ['decor8', 'בית חלומות', S => S.decor >= 8, ['sofa'], '#3FB56A'],
+    ['harvest1', 'גנן', S => S.harvest >= 1, ['food', 'carrot'], '#9DD39A'],
+    ['harvest20', 'חקלאי', S => S.harvest >= 20, ['food', 'pumpkin'], '#F28C38'],
+    ['sell10', 'סוחר', S => S.sell >= 10, ['coin'], '#F5C030'],
+    ['trick1', 'תלמיד', S => S.trick >= 1, ['book'], '#8ECDF5'],
+    ['trick5', 'כל הטריקים', S => S.trick >= 5, ['book'], '#3FB56A'],
+    ['shell25', 'אספן צדפים', S => S.shell >= 25, ['shell'], '#FFD9A0'],
+    ['contest', 'כוכב הבמה', S => S.contestGold >= 1, ['trophy'], '#F5C030'],
+    ['daily3', 'מתמיד', S => S.daily >= 3, ['check'], '#7ED9A0'],
+  ].map(([id, name, test, icon, col]) => ({ id, name, test, icon, col }));
+  function checkStickers() {
+    const S = stats(), got = (state.stickers = state.stickers || {});
+    for (const st of STICKERS) if (!got[st.id] && st.test(S)) { got[st.id] = Date.now(); toast(`מדבקה חדשה: ${st.name}!`); sfx.tada(); }
+  }
+  // small icons for tasks and stickers
+  function drawIcon(c, icon, x, y, s) {
+    const [k, arg] = icon;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    if (k === 'food') drawFood(c, arg, 0, 0, 20);
+    else if (k === 'star') star(c, 0, 0, 16, '#FFC93C');
+    else if (k === 'heart') heart(c, 0, 4, 20, '#FF6F91');
+    else if (k === 'note') musicNote(c, -4, 8, 16, '#6C5CE7');
+    else if (k === 'bubble') { c.strokeStyle = '#4C9FE6'; c.lineWidth = 2.5; for (const [bx, by, r] of [[-6, 4, 9], [7, -6, 6], [8, 9, 4]]) { c.beginPath(); c.arc(bx, by, r, 0, 7); c.stroke(); } }
+    else if (k === 'mic') { rrect(c, -5, -14, 10, 18, 5, '#E8455A'); c.strokeStyle = '#E8455A'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 10, 0, Math.PI); c.moveTo(0, 10); c.lineTo(0, 15); c.stroke(); }
+    else if (k === 'shirt') poly(c, [[-8, -12], [8, -12], [16, -5], [11, 1], [8, -2], [8, 14], [-8, 14], [-8, -2], [-11, 1], [-16, -5]], '#4C9FE6');
+    else if (k === 'coin') { c.fillStyle = '#E8B830'; circ(c, 0, 0, 14); c.fillStyle = '#F5D060'; circ(c, 0, 0, 10); }
+    else if (k === 'shell') { c.fillStyle = '#FF9EC4'; c.beginPath(); c.moveTo(0, 12); for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI; c.lineTo(Math.cos(a) * 15, Math.sin(a) * 15 + 4); } c.closePath(); c.fill(); c.strokeStyle = '#E8739A'; c.lineWidth = 1.5; for (let i = 1; i < 8; i++) { const a = Math.PI + i / 8 * Math.PI; c.beginPath(); c.moveTo(0, 12); c.lineTo(Math.cos(a) * 14, Math.sin(a) * 14 + 4); c.stroke(); } }
+    else if (k === 'fish') drawFishItem(c, 0, 0, 0, false, .8);
+    else if (k === 'car') { c.save(); c.scale(.28, .28); drawCar(c, 0, 20, 0, 1, 0, 0, { empty: true }); c.restore(); }
+    else if (k === 'cake') drawFood(c, 'cake', 0, 0, 20);
+    else if (k === 'crown') poly(c, [[-14, 8], [-14, -6], [-7, 1], [0, -10], [7, 1], [14, -6], [14, 8]], '#F5C030');
+    else if (k === 'sofa') { rrect(c, -14, -10, 28, 12, 4, '#E8735A'); rrect(c, -16, 0, 32, 10, 4, '#D9634A'); }
+    else if (k === 'book') { rrect(c, -12, -12, 24, 24, 3, '#3FB56A'); c.fillStyle = '#FFFFFF'; c.fillRect(-8, -6, 16, 2); c.fillRect(-8, 0, 16, 2); }
+    else if (k === 'trophy') { poly(c, [[-10, -12], [10, -12], [7, 2], [-7, 2]], '#F5C030'); c.fillStyle = '#E8A90C'; c.fillRect(-2, 2, 4, 6); c.fillRect(-8, 8, 16, 4); }
+    else if (k === 'check') { c.strokeStyle = '#3AA866'; c.lineWidth = 4; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-3, 8); c.lineTo(11, -9); c.stroke(); }
+    c.restore();
+  }
+  function tasksPanel(sh) {
+    const D = ensureDaily();
+    sh.append(sheetHead('משימות היום'));
+    for (const id of D.ids) {
+      const T = TASKS[id], have = Math.min(T.need, D.prog[T.ev] || 0), done = have >= T.need;
+      const row = document.createElement('div'); row.className = 'task-row' + (done ? ' done' : '');
+      const cvs = document.createElement('canvas'); cvs.width = 80; cvs.height = 80; const c = cvs.getContext('2d'); c.scale(2, 2); drawIcon(c, T.icon, 20, 20, .9);
+      const nm = document.createElement('div'); nm.textContent = T.name;
+      const pr = document.createElement('div'); pr.className = 'prog'; pr.textContent = done ? '✓' : `${have}/${T.need}`;
+      const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (have / T.need * 100) + '%'; bar.append(fill);
+      row.append(cvs, nm, pr, bar); sh.append(row);
+    }
+    const all = D.ids.every(taskDone);
+    const btn = document.createElement('button'); btn.className = 'primary';
+    btn.textContent = D.claimed ? 'קיבלתם את המתנה של היום ✓' : all ? 'לקבל מתנה: 30 מטבעות!' : 'מסיימים את כל המשימות ומקבלים 30 מטבעות';
+    btn.disabled = D.claimed || !all;
+    btn.onclick = () => { D.claimed = true; state.coins += 30; sfx.tada(); track('daily'); say('כל הכבוד! קיבלתם 30 מטבעות'); update(); openSheet('tasks'); };
+    sh.append(btn);
+  }
+  function albumPanel(sh) {
+    const got = state.stickers || {};
+    sh.append(sheetHead(`אלבום מדבקות (${Object.keys(got).length}/${STICKERS.length})`));
+    const g = document.createElement('div'); g.className = 'stickers';
+    for (const st of STICKERS) {
+      const has = !!got[st.id], d = document.createElement('div'); d.className = 'sticker' + (has ? '' : ' locked');
+      const cvs = document.createElement('canvas'); cvs.width = 144; cvs.height = 144; const c = cvs.getContext('2d'); c.scale(2, 2);
+      c.fillStyle = has ? st.col : '#C9CDD8'; circ(c, 36, 36, 32); c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(36, 36, 29, 0, 7); c.stroke();
+      if (has) drawIcon(c, st.icon, 36, 36, 1.2); else { c.fillStyle = '#FFFFFF'; c.font = '700 30px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('?', 36, 47); }
+      const nm = document.createElement('span'); nm.textContent = st.name;
+      d.append(cvs, nm); g.append(d);
+    }
+    sh.append(g);
+  }
+
+  // ================= adventure map and its places =================
+  const PLACES = [
+    { id: 'garden', name: 'גינה', age: 1, fx: .24, fy: .66 },
+    { id: 'market', name: 'שוק', age: 2, fx: .52, fy: .5 },
+    { id: 'school', name: 'בית ספר לטריקים', age: 2, fx: .8, fy: .66 },
+    { id: 'beach', name: 'חוף ים', age: 3, fx: .8, fy: .34 },
+    { id: 'contest', name: 'תחרות יופי', age: 4, fx: .22, fy: .34 },
+  ];
+  const isPlace = w => PLACES.some(p => p.id === w);
+  function goPlace(id) {
+    if (switching) return;
+    switching = true; $('fade').classList.add('on'); sfx.pop();
+    setTimeout(() => { enterWorld(id); $('fade').classList.remove('on'); setTimeout(() => (switching = false), 200); }, 190);
+  }
+  $('mapBack').onclick = () => goPlace('map');
+  function placeSpot(p) { return { x: p.fx * W, y: 90 + p.fy * (H - 130) }; }
+  function drawPlaceIcon(c, id, x, y) {
+    if (id === 'garden') { c.fillStyle = '#8A5A3B'; ell(c, x, y + 8, 20, 7); c.fillStyle = '#5DB04F'; ell(c, x - 6, y - 4, 6, 12, -.5); ell(c, x + 6, y - 4, 6, 12, .5); drawFood(c, 'carrot', x + 14, y, 9); }
+    else if (id === 'market') { rrect(c, x - 18, y - 2, 36, 16, 3, '#C98A57'); for (let i = 0; i < 4; i++) poly(c, [[x - 20 + i * 10, y - 18], [x - 10 + i * 10, y - 18], [x - 10 + i * 10, y - 4], [x - 20 + i * 10, y - 4]], i % 2 ? '#FFFFFF' : '#E8455A'); }
+    else if (id === 'school') { rrect(c, x - 18, y - 16, 36, 26, 3, '#2F4A3A'); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, y - 6); c.lineTo(x + 8, y - 6); c.moveTo(x - 10, y); c.lineTo(x + 2, y); c.stroke(); }
+    else if (id === 'beach') { c.fillStyle = '#F2D08A'; ell(c, x, y + 10, 22, 6); c.fillStyle = '#5A4A3A'; c.fillRect(x - 1, y - 14, 3, 24); c.fillStyle = '#E8455A'; c.beginPath(); c.moveTo(x - 18, y - 10); c.quadraticCurveTo(x, y - 26, x + 18, y - 10); c.fill(); }
+    else if (id === 'contest') { poly(c, [[x - 12, y - 16], [x + 12, y - 16], [x + 8, y], [x - 8, y]], '#F5C030'); c.fillStyle = '#E8A90C'; c.fillRect(x - 3, y, 6, 8); c.fillRect(x - 10, y + 8, 20, 5); star(c, x, y - 8, 5, '#FFFFFF'); }
+  }
+  function drawMap(time) {
+    const sea = ctx.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#8FD3F4'); sea.addColorStop(1, '#5FB4EA');
+    ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#A8D88A'; ctx.beginPath(); ctx.ellipse(W / 2, H * .55, W * .48, H * .4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#F2D08A'; ctx.beginPath(); ctx.ellipse(W * .82, H * .34, W * .15, H * .12, .3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8CC66E'; for (let i = 0; i < 14; i++) { const x = W * (.12 + hash(i) * .76), y = H * (.25 + hash(i + 7) * .55); ell(ctx, x, y, 14, 9); }
+    ctx.fillStyle = '#4E9A5A'; for (let i = 0; i < 8; i++) { const x = W * (.15 + hash(i + 30) * .7), y = H * (.3 + hash(i + 40) * .5); ctx.fillRect(x - 2, y, 4, 10); circ(ctx, x, y - 4, 9); }
+    // dotted path between the places
+    ctx.setLineDash([2, 8]); ctx.strokeStyle = '#8A5A3B'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath();
+    PLACES.forEach((p, i) => { const s = placeSpot(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.stroke(); ctx.setLineDash([]);
+    // waves
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) { const x = (hash(i + 50) * W + time * 10) % W, y = H * (.15 + hash(i + 60) * .8); ctx.beginPath(); ctx.arc(x, y, 8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    const age = ageDay();
+    PLACES.forEach((p, i) => {
+      const s = placeSpot(p), open = age >= p.age;
+      ctx.fillStyle = 'rgba(0,0,0,.15)'; ell(ctx, s.x, s.y + 26, 30, 7);
+      ctx.fillStyle = open ? '#FFFFFF' : '#C9CDD8'; circ(ctx, s.x, s.y, 30);
+      ctx.globalAlpha = open ? 1 : .4; drawPlaceIcon(ctx, p.id, s.x, s.y); ctx.globalAlpha = 1;
+      if (!open) { rrect(ctx, s.x - 9, s.y - 2, 18, 14, 3, '#5F5C7E'); ctx.strokeStyle = '#5F5C7E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y - 2, 6, Math.PI, 0); ctx.stroke(); }
+      ctx.textAlign = 'center'; ctx.font = '700 14px Fredoka, Rubik, sans-serif';
+      const label = open ? p.name : `${p.name} · מגיל ${p.age}`, tw = ctx.measureText(label).width + 16;
+      rrect(ctx, s.x - tw / 2, s.y + 34, tw, 22, 11, 'rgba(255,255,255,.92)'); ctx.fillStyle = '#23213D'; ctx.fillText(label, s.x, s.y + 50);
+    });
+    const opened = PLACES.filter(p => age >= p.age);
+    if (opened.length && $('sheet').hidden) { const p = opened[Math.floor(time / 1.8) % opened.length], s = placeSpot(p); hintRing(ctx, s.x, s.y, 38, time); }
+  }
+
+  // ---- garden: plant, water, harvest
+  const SEEDS = [
+    { id: 'carrot', name: 'גזר', price: 4, grow: 90, sell: 8 },
+    { id: 'tomato', name: 'עגבנייה', price: 6, grow: 150, sell: 12 },
+    { id: 'strawberry', name: 'תות', price: 9, grow: 240, sell: 18 },
+    { id: 'pumpkin', name: 'דלעת', price: 14, grow: 360, sell: 28 },
+  ];
+  const SEED_BY_ID = Object.fromEntries(SEEDS.map(s => [s.id, s]));
+  const WATER_SECONDS = 60;
+  const gardenState = () => (state.garden = state.garden || { plots: [null, null, null, null, null, null] });
+  const basket = () => (state.basket = state.basket || {});
+  function gardenTick() { // plants grow only while the soil is wet (also while the game is closed)
+    if (!state) return;
+    const now = Date.now();
+    for (const p of gardenState().plots) if (p) { const end = Math.min(now, p.wetUntil || 0); if (end > p.last) p.grown += (end - p.last) / 1000; p.last = now; }
+  }
+  function plotRects() {
+    const cols = 3, pw = Math.min(110, (W - 150) / 3.4), ph = pw * .62, gx = W * .58 - (cols * pw + (cols - 1) * 16) / 2, gy = H * .52;
+    return [0, 1, 2, 3, 4, 5].map(i => ({ i, x: gx + (i % cols) * (pw + 16), y: gy + Math.floor(i / cols) * (ph + 26), w: pw, h: ph }));
+  }
+  function drawVeg(c, id, x, y, s) {
+    if (id === 'carrot' || id === 'strawberry') drawFood(c, id, x, y, 16 * s);
+    else FOOD_ART[id] && (c.save(), c.translate(x, y), c.scale(s * .8, s * .8), FOOD_ART[id](c), c.restore());
+  }
+  function drawGarden(time) {
+    gardenTick();
+    const g = groundY();
+    const sky = ctx.createLinearGradient(0, 0, 0, H * .45); sky.addColorStop(0, '#A9D8EA'); sky.addColorStop(1, '#E4F4F1');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#FFE48A'; circ(ctx, W * .85, H * .16, 22);
+    ctx.fillStyle = '#9DD39A'; ctx.fillRect(0, H * .42, W, H);
+    ctx.fillStyle = '#FFF4E4'; for (let x = 6; x < W; x += 22) { ctx.fillRect(x, H * .42 - 30, 12, 30); poly(ctx, [[x, H * .42 - 30], [x + 6, H * .42 - 38], [x + 12, H * .42 - 30]], '#FFF4E4'); } ctx.fillRect(0, H * .42 - 22, W, 6);
+    const now = Date.now();
+    for (const r of plotRects()) {
+      const p = gardenState().plots[r.i], wet = p && now < p.wetUntil;
+      rrect(ctx, r.x, r.y, r.w, r.h, 10, wet ? '#5A3A26' : '#8A5A3B');
+      ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let k = 1; k < 3; k++) ctx.fillRect(r.x + 8, r.y + r.h * k / 3, r.w - 16, 3);
+      if (!p) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '700 22px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+', r.x + r.w / 2, r.y + r.h / 2 + 8); continue; }
+      const S = SEED_BY_ID[p.seed], prog = Math.min(1, p.grown / S.grow), cx = r.x + r.w / 2, cy = r.y + r.h * .62;
+      if (prog >= 1) { drawVeg(ctx, p.seed, cx, cy - 8 + Math.sin(time * 3) * 2, 1.5); star(ctx, cx + 20, cy - 26, 5 + Math.sin(time * 6), '#FFD166'); }
+      else {
+        const k = .4 + prog * .9; ctx.fillStyle = '#4E9A5A';
+        ctx.fillRect(cx - 1.5, cy - 14 * k, 3, 14 * k); ell(ctx, cx - 7 * k, cy - 12 * k, 7 * k, 4 * k, -.5); ell(ctx, cx + 7 * k, cy - 14 * k, 7 * k, 4 * k, .5);
+        rrect(ctx, r.x + 8, r.y + r.h - 10, r.w - 16, 5, 2, 'rgba(255,255,255,.35)'); rrect(ctx, r.x + 8, r.y + r.h - 10, (r.w - 16) * prog, 5, 2, '#7EE08A');
+        if (!wet) { ctx.fillStyle = '#4C9FE6'; ell(ctx, r.x + r.w - 12, r.y + 12, 5, 7); } // needs water
+      }
+      if (wet && Math.random() < .05) parts.push({ x: r.x + Math.random() * r.w, y: r.y, vx: 0, vy: 40, life: .6, type: 'drop', s: 2 });
+    }
+    // basket with the harvest
+    const B = basket(); let bx = 16;
+    ctx.textAlign = 'center'; ctx.font = '700 13px Fredoka, sans-serif';
+    for (const S of SEEDS) { if (!B[S.id]) continue; rrect(ctx, bx, H - 54, 52, 40, 12, 'rgba(255,255,255,.9)'); drawVeg(ctx, S.id, bx + 18, H - 34, .8); ctx.fillStyle = '#23213D'; ctx.fillText('×' + B[S.id], bx + 38, H - 28); bx += 58; }
+    // hint: the first plot that needs something
+    if ($('sheet').hidden) {
+      const r = plotRects().find(r => { const p = gardenState().plots[r.i]; return !p || p.grown >= SEED_BY_ID[p.seed].grow || now >= p.wetUntil; });
+      if (r) hintRing(ctx, r.x + r.w / 2, r.y + r.h / 2, r.w * .55, time);
+    }
+  }
+  function gardenDown(x, y) {
+    const r = plotRects().find(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); if (!r) return false;
+    const plots = gardenState().plots, p = plots[r.i];
+    if (!p) { menuGuardUntil = performance.now() + 600; openSheet('seeds', r.i); return true; }
+    const S = SEED_BY_ID[p.seed];
+    if (p.grown >= S.grow) { // harvest
+      plots[r.i] = null; basket()[p.seed] = (basket()[p.seed] || 0) + 1; sfx.coin(); burst(r.x + r.w / 2, r.y + r.h / 2, 'spark', 12);
+      say(`קטפנו ${S.name}!`, 1800); track('harvest'); return true;
+    }
+    if (Date.now() < p.wetUntil) { say('האדמה עוד רטובה, מחכים שיגדל', 1800); return true; }
+    gardenTick(); p.wetUntil = Date.now() + WATER_SECONDS * 1000; p.last = Date.now(); sfx.bubbles();
+    for (let i = 0; i < 12; i++) parts.push({ x: r.x + Math.random() * r.w, y: r.y - 20, vx: 0, vy: 160, life: .5, type: 'drop', s: 2 });
+    track('water'); save(); return true;
+  }
+  function seedsPanel(sh, plotIndex) {
+    sh.append(sheetHead('מה לשתול?'));
+    const g = document.createElement('div'); g.className = 'items';
+    for (const S of SEEDS) g.append(itemButton(`${S.name} · ${Math.round(S.grow / 60 * 10) / 10} דק'`, S.price, c => drawVeg(c, S.id, 36, 36, 1.6), () => {
+      if (state.coins < S.price) return;
+      state.coins -= S.price; gardenState().plots[plotIndex] = { seed: S.id, grown: 0, wetUntil: Date.now() + WATER_SECONDS * 1000, last: Date.now() };
+      sfx.pop(); closeSheet(); say('שתלנו! צריך להשקות כשהאדמה מתייבשת', 2600); track('water'); update();
+    }, { disabled: state.coins < S.price }));
+    sh.append(g);
+    const n = document.createElement('p'); n.className = 'note'; n.textContent = 'הצמח גדל רק כשהאדמה רטובה. כל השקיה מחזיקה דקה. כשמופיע כוכב, לוחצים כדי לקטוף.'; sh.append(n);
+  }
+
+  // ---- market stall: animal customers buy vegetables
+  const market = { customers: [], spawn: 1 };
+  function marketShelf() { const B = basket(); return SEEDS.filter(S => B[S.id] > 0).map((S, i) => ({ S, x: 26 + i * 64, y: H * .78, w: 56, h: 50 })); }
+  function drawMarket(time, dt) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H * .6); sky.addColorStop(0, '#FFD9A0'); sky.addColorStop(1, '#FFF1D6');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#D9B98A'; ctx.fillRect(0, H * .62, W, H);
+    ctx.fillStyle = '#CDAA78'; for (let x = 0; x < W; x += 40) for (let y = H * .62; y < H; y += 20) if (((x / 40) + Math.floor((y - H * .62) / 20)) % 2) ctx.fillRect(x, y, 40, 20);
+    // other stalls far away
+    for (let i = 0; i < 4; i++) { const x = W * (.1 + i * .26); for (let k = 0; k < 4; k++) poly(ctx, [[x + k * 14, H * .32], [x + k * 14 + 14, H * .32], [x + k * 14 + 14, H * .38], [x + k * 14, H * .38]], k % 2 ? '#FFFFFF' : ['#3FB56A', '#4C9FE6', '#9B6BE0', '#F28C38'][i]); ctx.fillStyle = '#C98A57'; ctx.fillRect(x, H * .38, 56, 24); }
+    // customers
+    market.spawn -= dt;
+    if (!market.customers.length && market.spawn <= 0) {
+      const kinds = Object.keys(ANIMALS).filter(a => a !== state.animal), a = pick(kinds), B = basket(), have = SEEDS.filter(S => B[S.id] > 0);
+      market.customers.push({ animal: a, color: pick(ANIMALS[a].colors), want: (have.length && Math.random() < .85 ? pick(have) : pick(SEEDS)).id, x: W + 60, mode: 'walk', wait: 14, mood: 0 });
+    }
+    for (const cu of market.customers) {
+      const stop = W * .78;
+      if (cu.mode === 'walk') { cu.x -= 120 * dt; if (cu.x <= stop) { cu.x = stop; cu.mode = 'wait'; } }
+      else if (cu.mode === 'wait') { cu.wait -= dt; if (cu.wait <= 0) { cu.mode = 'leave'; cu.mood = -1; say('הלקוח לא חיכה...', 1500); } }
+      else cu.x += 140 * dt;
+      drawAnimal(ctx, cu.x, H * .7, { animal: cu.animal, color: cu.color, scale: .62, stage: 2, time, mood: cu.mood < 0 ? 20 : 80, clean: 100, happy: 80, bob: cu.mode !== 'wait' ? Math.abs(Math.sin(time * 10)) * 4 : 0, breath: 0, squash: 0 });
+      if (cu.mode === 'wait') { // speech bubble with what it wants
+        const bx = cu.x - 10, by = H * .7 - 46 * .62 * 3.4;
+        rrect(ctx, bx - 30, by - 26, 60, 46, 14, '#FFFFFF'); poly(ctx, [[bx - 4, by + 20], [bx + 8, by + 20], [bx + 2, by + 30]], '#FFFFFF');
+        drawVeg(ctx, cu.want, bx, by - 3, 1); rrect(ctx, bx - 22, by + 12, 44 * cu.wait / 14, 4, 2, cu.wait < 4 ? '#E8455A' : '#7EE08A');
+      }
+    }
+    market.customers = market.customers.filter(cu => cu.x < W + 80);
+    if (!market.customers.length && market.spawn <= 0) market.spawn = 1.5;
+  }
+  function drawMarketFront(time) {
+    // the counter in front of the pet
+    rrect(ctx, 0, H * .7, W * .62, 26, 6, '#B97A4A'); ctx.fillStyle = '#8F5A39'; ctx.fillRect(0, H * .7 + 26, W * .62, H);
+    for (let i = 0; i * 26 < W * .62; i++) poly(ctx, [[i * 26, H * .2], [i * 26 + 26, H * .2], [i * 26 + 26, H * .27], [i * 26 + 13, H * .3], [i * 26, H * .27]], i % 2 ? '#FFFFFF' : '#E8455A');
+    ctx.fillStyle = '#8F5A39'; ctx.fillRect(4, H * .2, 8, H * .5); ctx.fillRect(W * .62 - 12, H * .2, 8, H * .5);
+    const shelf = marketShelf(), B = basket();
+    ctx.textAlign = 'center'; ctx.font = '700 13px Fredoka, sans-serif';
+    for (const s of shelf) { rrect(ctx, s.x, s.y, s.w, s.h, 12, '#FFF8EE'); drawVeg(ctx, s.S.id, s.x + s.w / 2, s.y + 20, 1); ctx.fillStyle = '#23213D'; ctx.fillText('×' + B[s.S.id], s.x + s.w / 2, s.y + s.h - 6); }
+    if (!shelf.length) { ctx.fillStyle = '#FFF8EE'; ctx.font = '600 15px Rubik, sans-serif'; ctx.fillText('אין ירקות למכירה. מגדלים אותם בגינה!', W * .31, H * .84); }
+    const cu = market.customers.find(c => c.mode === 'wait');
+    if (cu && $('sheet').hidden) { const s = shelf.find(s => s.S.id === cu.want); if (s) hintRing(ctx, s.x + s.w / 2, s.y + s.h / 2, 34, time); }
+  }
+  function marketDown(x, y) {
+    const s = marketShelf().find(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h); if (!s) return false;
+    const cu = market.customers.find(c => c.mode === 'wait');
+    if (!cu) { say('עוד אין לקוח', 1200); return true; }
+    if (cu.want !== s.S.id) { cu.wait -= 2; say(`הלקוח רוצה ${SEED_BY_ID[cu.want].name}`, 1500); return true; }
+    basket()[s.S.id]--; state.coins += s.S.sell; cu.mode = 'leave'; cu.mood = 1; sfx.coin();
+    burst(cu.x, H * .7 - 90, 'heart', 5); say(`מכרנו ${s.S.name} ב-${s.S.sell} מטבעות!`, 1800); track('sell'); update(); return true;
+  }
+
+  // ---- school: learn tricks with a timing meter
+  const TRICKS = [{ id: 'sit', name: 'לשבת' }, { id: 'jump', name: 'לקפוץ' }, { id: 'spin', name: 'להסתובב' }, { id: 'dance', name: 'לרקוד' }, { id: 'roll', name: 'להתגלגל' }];
+  const school = { lesson: null };
+  function trickButtons() { return TRICKS.map((tr, i) => ({ tr, x: W * .08 + (i % 3) * Math.min(130, W * .28), y: H * .2 + Math.floor(i / 3) * 52, w: Math.min(120, W * .26), h: 42 })); }
+  function drawSchool(time) {
+    ctx.fillStyle = '#F6E7C8'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#C99363'; ctx.fillRect(0, H * .78, W, H);
+    rrect(ctx, W * .04, H * .14, W * .92, H * .36, 10, '#7A4C30'); rrect(ctx, W * .05, H * .155, W * .9, H * .33, 6, '#2F4A3A');
+    const learned = state.tricks || [];
+    ctx.textAlign = 'center'; ctx.font = '700 16px Fredoka, Rubik, sans-serif';
+    for (const b of trickButtons()) {
+      const has = learned.includes(b.tr.id);
+      rrect(ctx, b.x, b.y, b.w, b.h, 12, has ? '#3FB56A' : 'rgba(255,255,255,.15)');
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText((has ? '✓ ' : '') + b.tr.name, b.x + b.w / 2, b.y + 27);
+    }
+    const L = school.lesson;
+    if (L) { // timing meter: tap when the marker is in the green
+      const mx = W * .2, mw = W * .6, my = H * .56, pos = .5 + .5 * Math.sin((time - L.t0) * 2.4);
+      rrect(ctx, mx, my, mw, 22, 11, '#FFFFFF'); rrect(ctx, mx + mw * (.5 - L.zone / 2), my, mw * L.zone, 22, 4, '#7EE08A');
+      ctx.fillStyle = '#E8455A'; ctx.fillRect(mx + mw * pos - 3, my - 6, 6, 34);
+      ctx.fillStyle = '#23213D'; ctx.font = '700 16px Fredoka, Rubik, sans-serif';
+      ctx.fillText(`${TRICKS.find(t => t.id === L.id).name}: לוחצים כשהקו בירוק (${L.ok}/3)`, W / 2, my - 14);
+      L.pos = pos;
+    } else if ($('sheet').hidden) {
+      const next = trickButtons().find(b => !learned.includes(b.tr.id)); if (next) hintRing(ctx, next.x + next.w / 2, next.y + next.h / 2, 36, time, 'rgba(255,214,102,.95)');
+    }
+  }
+  function schoolDown(x, y) {
+    const L = school.lesson;
+    if (L) {
+      if (Math.abs(L.pos - .5) < L.zone / 2) { L.ok++; sfx.coin(); doTrick(L.id); if (L.ok >= 3) { (state.tricks = state.tricks || []).push(L.id); school.lesson = null; say(`למדתי ${TRICKS.find(t => t.id === L.id).name}! לחצו עליי בבית ותראו`, 3000); burst(W / 2, groundY() - 100, 'spark', 20); sfx.tada(); track('trick'); update(); } }
+      else { say('כמעט! עוד פעם', 1000); const a = audio(); if (a) tone(220, a.currentTime, .15, 'triangle', .08, .7); }
+      return true;
+    }
+    const b = trickButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h); if (!b) return false;
+    if ((state.tricks || []).includes(b.tr.id)) { doTrick(b.tr.id); return true; }
+    school.lesson = { id: b.tr.id, t0: nowS(), ok: 0, zone: .22, pos: 0 }; return true;
+  }
+  // a trick played by the pet anywhere
+  function doTrick(id) { anim.trick = { id, t0: nowS() }; animalCall(); }
+  function trickFx(t) {
+    const T = anim.trick; if (!T) return { dx: 0, dy: 0, tilt: 0, squash: 0 };
+    const p = (t - T.t0) / 1.1; if (p >= 1) { anim.trick = null; return { dx: 0, dy: 0, tilt: 0, squash: 0 }; }
+    const s = Math.sin(Math.PI * p);
+    if (T.id === 'jump') return { dx: 0, dy: s * 60, tilt: 0, squash: 0 };
+    if (T.id === 'spin') return { dx: 0, dy: s * 10, tilt: p * Math.PI * 2, squash: 0 };
+    if (T.id === 'sit') return { dx: 0, dy: 0, tilt: 0, squash: s * .14 };
+    if (T.id === 'dance') return { dx: Math.sin(p * Math.PI * 6) * 12, dy: Math.abs(Math.sin(p * Math.PI * 6)) * 10, tilt: Math.sin(p * Math.PI * 6) * .3, squash: 0 };
+    return { dx: s * 40, dy: s * 14, tilt: p * Math.PI * 2, squash: 0 }; // roll
+  }
+
+  // ---- beach: collect shells, the sandcastle grows
+  const beach = { shells: [], spawn: .5 };
+  function drawBeach(time, dt) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H * .4); sky.addColorStop(0, '#7EC8EE'); sky.addColorStop(1, '#D9F2FA');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#FFE48A'; circ(ctx, W * .2, H * .16, 26);
+    ctx.fillStyle = '#3E9FD8'; ctx.fillRect(0, H * .38, W, H * .2);
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    for (let i = 0; i < 8; i++) { const x = ((i * 90 + time * 30) % (W + 90)) - 45, y = H * .42 + (i % 3) * 18; ell(ctx, x, y, 18, 3); }
+    const shore = H * .58 + Math.sin(time * 1.4) * 5;
+    ctx.fillStyle = '#F2D08A'; ctx.beginPath(); ctx.moveTo(0, shore); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, shore + Math.sin(x * .03 + time) * 4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.moveTo(0, shore); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, shore + Math.sin(x * .03 + time) * 4); ctx.lineTo(W, shore - 4); ctx.lineTo(0, shore - 4); ctx.fill();
+    // umbrella
+    const ux = W * .86; ctx.fillStyle = '#5A4A3A'; ctx.fillRect(ux - 2, H * .55, 4, H * .3);
+    ctx.fillStyle = '#E8455A'; ctx.beginPath(); ctx.moveTo(ux - 60, H * .6); ctx.quadraticCurveTo(ux, H * .42, ux + 60, H * .6); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(ux - 20, H * .55); ctx.quadraticCurveTo(ux, H * .45, ux + 20, H * .55); ctx.fill();
+    // sandcastle: one level per 5 shells
+    const lvl = Math.min(4, Math.floor((stats().shell || 0) / 5)), cx = W * .14, cy = H * .9;
+    for (let i = 0; i <= lvl; i++) { const w = 70 - i * 14; rrect(ctx, cx - w / 2, cy - 22 * (i + 1), w, 22, 3, '#E2BC72'); for (let k = 0; k < 3; k++) ctx.fillRect(cx - w / 2 + k * w / 3 + 2, cy - 22 * (i + 1) - 6, w / 3 - 6, 6); }
+    if (lvl >= 1) { ctx.fillStyle = '#5A4A3A'; ctx.fillRect(cx - 1, cy - 22 * (lvl + 1) - 30, 2, 26); poly(ctx, [[cx + 1, cy - 22 * (lvl + 1) - 30], [cx + 18, cy - 22 * (lvl + 1) - 24], [cx + 1, cy - 22 * (lvl + 1) - 18]], '#E8455A'); }
+    // shells
+    beach.spawn -= dt;
+    if (beach.spawn <= 0 && beach.shells.length < 5) { beach.spawn = 2 + Math.random() * 2; beach.shells.push({ x: W * (.25 + Math.random() * .55), y: H * (.66 + Math.random() * .26), k: Math.floor(Math.random() * 3), pop: 0 }); }
+    for (const s of beach.shells) {
+      s.pop = Math.min(1, s.pop + dt * 3);
+      ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.pop, s.pop);
+      if (s.k === 2) star(ctx, 0, 0, 14, '#F28C38'); else drawIcon(ctx, ['shell'], 0, 0, s.k ? .8 : 1);
+      ctx.restore();
+    }
+    if (beach.shells.length && $('sheet').hidden) hintRing(ctx, beach.shells[0].x, beach.shells[0].y, 26, time);
+  }
+  function beachDown(x, y) {
+    const i = beach.shells.findIndex(s => Math.hypot(s.x - x, s.y - y) < 30); if (i < 0) return false;
+    const s = beach.shells.splice(i, 1)[0]; state.coins += 1; sfx.coin(); burst(s.x, s.y, 'spark', 8);
+    const before = Math.floor((stats().shell || 0) / 5); track('shell');
+    if (Math.floor(stats().shell / 5) > before && before < 4) { state.coins += 10; say('הארמון גדל! קיבלתם 10 מטבעות', 2400); sfx.tada(); }
+    update(); return true;
+  }
+
+  // ---- beauty contest: three judges score the outfit
+  const contest = { run: null };
+  const JUDGES = [{ a: 'cat', c: '#A9A8BA' }, { a: 'parrot', c: '#4C9FE6' }, { a: 'rabbit', c: '#F3EFEC' }];
+  function drawContest(time) {
+    ctx.fillStyle = '#3B2348'; ctx.fillRect(0, 0, W, H);
+    // curtains
+    for (const k of [0, 1]) { ctx.fillStyle = '#B8293D'; ctx.beginPath(); const x0 = k ? W : 0, d = k ? -1 : 1; ctx.moveTo(x0, 0); ctx.lineTo(x0 + d * W * .2, 0); ctx.quadraticCurveTo(x0 + d * W * .1, H * .4, x0 + d * W * .14, H * .66); ctx.lineTo(x0, H * .66); ctx.fill(); }
+    ctx.fillStyle = '#8A1E2E'; ctx.fillRect(0, 0, W, 24);
+    // stage + spotlight
+    ctx.fillStyle = '#8F5A39'; ctx.fillRect(0, H * .62, W, 18); ctx.fillStyle = '#6B4229'; ctx.fillRect(0, H * .62 + 18, W, 10);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(W / 2, H * .62, 10, W / 2, H * .62, W * .3); gr.addColorStop(0, 'rgba(255,240,180,.45)'); gr.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
+    // judges' table
+    ctx.fillStyle = '#23213D'; ctx.fillRect(0, H * .8, W, H);
+    const R = contest.run;
+    JUDGES.forEach((j, i) => {
+      const x = W * (.25 + i * .25), y = H * .97;
+      drawAnimal(ctx, x, y, { animal: j.a, color: j.c, scale: .5, stage: 2, time: time + i, mood: 80, clean: 100, happy: 80, breath: 0, bob: 0 });
+      if (R && R.shown > i) { rrect(ctx, x - 26, H * .66, 52, 40, 8, '#FFFFFF'); ctx.fillStyle = '#23213D'; ctx.font = '700 24px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(R.scores[i], x, H * .66 + 30); }
+    });
+    if (!R) {
+      const b = contestButton(); rrect(ctx, b.x, b.y, b.w, b.h, 22, '#F5C030'); ctx.fillStyle = '#23213D'; ctx.font = '700 20px Fredoka, Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('לעלות לבמה!', b.x + b.w / 2, b.y + 29);
+      if ($('sheet').hidden) hintRing(ctx, b.x + b.w / 2, b.y + b.h / 2, 60, time);
+    } else {
+      const t = nowS() - R.t0, shown = Math.min(3, Math.floor((t - .8) / .9) + 1);
+      if (shown > R.shown && shown >= 1) { R.shown = shown; sfx.pop(); }
+      if (R.shown >= 3 && !R.done) {
+        R.done = true; const total = R.scores.reduce((a, b) => a + b, 0);
+        R.medal = total >= 24 ? 'gold' : total >= 18 ? 'silver' : 'bronze';
+        const prize = { gold: 25, silver: 12, bronze: 5 }[R.medal]; state.coins += prize;
+        if (R.medal === 'gold') { const S = stats(); S.contestGold = (S.contestGold || 0) + 1; }
+        say({ gold: `מקום ראשון! ${total} נקודות. קיבלנו ${prize} מטבעות!`, silver: `מקום שני! ${total} נקודות. קיבלנו ${prize} מטבעות`, bronze: `${total} נקודות. אפשר ללבוש עוד בגדים וללמוד טריקים!` }[R.medal], 4000);
+        sfx.tada(); track('game'); update();
+        for (let i = 0; i < 30; i++) parts.push({ x: W / 2, y: H * .3, vx: (Math.random() - .5) * 300, vy: -Math.random() * 200, life: 1.4, type: 'spark', s: 5 });
+      }
+      if (R.done) {
+        const col = { gold: '#F5C030', silver: '#C0C8D2', bronze: '#C98A57' }[R.medal];
+        ctx.save(); ctx.translate(W / 2 + 90, H * .32); poly(ctx, [[-16, -20], [16, -20], [11, 4], [-11, 4]], col); ctx.fillStyle = col; ctx.fillRect(-3, 4, 6, 8); ctx.fillRect(-12, 12, 24, 6); ctx.restore();
+        if (t > 4) contest.run = null;
+      }
+    }
+  }
+  function contestButton() { return { x: W / 2 - 90, y: H * .16, w: 180, h: 46 }; }
+  function contestDown(x, y) {
+    if (contest.run) return true;
+    const b = contestButton(); if (!(x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)) return false;
+    if (state.energy < 10) { say('אני עייף מדי לתחרות', 1800); return true; }
+    const worn = Object.values(state.wear || {}).filter(Boolean).length, tricks = (state.tricks || []).length;
+    const base = 3 + worn * .9 + (state.clean > 70 ? 1 : 0) + (state.happy > 70 ? 1 : 0) + tricks * .5;
+    contest.run = { t0: nowS(), shown: 0, done: false, scores: JUDGES.map(() => Math.max(1, Math.min(10, Math.round(base + (Math.random() * 2 - 1))))) };
+    state.energy = clamp(state.energy - 5); if (tricks) doTrick(pick(state.tricks)); animalCall(); return true;
+  }
+
+  // taps on the map and the places
+  function placeDown(x, y, e) {
+    if (world === 'map') {
+      const p = PLACES.find(p => { const s = placeSpot(p); return Math.hypot(x - s.x, y - s.y) < 40; });
+      if (p) { if (ageDay() >= p.age) goPlace(p.id); else say(`${p.name} נפתח מגיל ${p.age}. עוד קצת!`, 2200); }
+      return true;
+    }
+    if (world === 'garden') return gardenDown(x, y);
+    if (world === 'market') return marketDown(x, y);
+    if (world === 'school') return schoolDown(x, y);
+    if (world === 'beach') return beachDown(x, y);
+    if (world === 'contest') return contestDown(x, y);
+    return false;
+  }
+
+  // ================= the dragon's own look for every world =================
+  function rockWall(c, w, h, top, col1, col2) {
+    const g = c.createLinearGradient(0, 0, 0, top); g.addColorStop(0, col1); g.addColorStop(1, col2);
+    c.fillStyle = g; c.fillRect(0, 0, w, top);
+    c.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 24; i++) ell(c, hash(i + 3) * w, hash(i + 11) * top, 18 + hash(i) * 40, 10 + hash(i + 2) * 18, hash(i) * 3);
+  }
+  function crystals(c, w, top, time) {
+    for (const [fx, fy, col] of [[.1, .35, '#7EE0FF'], [.55, .18, '#C79BFF'], [.9, .4, '#FF9EC4']]) {
+      const x = w * fx, y = top * fy; c.globalAlpha = .6 + .4 * Math.sin(time * 2 + fx * 9);
+      poly(c, [[x, y - 16], [x + 7, y], [x, y + 9], [x - 7, y]], col); c.globalAlpha = 1;
+    }
+  }
+  // bath: a hot spring in the rock
+  function drawSpringBack(c, L, w, h, time) {
+    rockWall(c, w, h, L.floorY, '#2E2438', '#4A3A52'); crystals(c, w, L.floorY, time);
+    c.fillStyle = '#3A2F3C'; c.fillRect(0, L.floorY, w, h - L.floorY);
+    c.fillStyle = '#463A48'; for (let i = 0; i < 14; i++) ell(c, hash(i + 70) * w, L.floorY + 10 + hash(i + 80) * (h - L.floorY), 24, 8);
+    // stone spout the shower hangs from
+    c.fillStyle = '#6E5E66'; rrect(c, L.mount.x - 14, L.mount.y - 50, 28, 50, 8, '#6E5E66'); circ(c, L.mount.x, L.mount.y, 11);
+    // back of the pool, warm turquoise water
+    c.fillStyle = '#4A3E48'; ell(c, w / 2, L.tubTop, L.tubW / 2, 28);
+    c.fillStyle = '#5FD0C5'; ell(c, w / 2, L.tubTop + 6, L.tubW / 2 - 16, 18);
+    c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, w / 2 - 40 + Math.sin(time) * 10, L.tubTop + 4, 40, 5);
+  }
+  // kitchen: a volcano kitchen with a lava oven
+  function drawLavaKitchen(c, L, w, h, time) {
+    rockWall(c, w, h, L.floorY, '#3A1E22', '#5A2E2A');
+    c.strokeStyle = '#FF7A2E'; c.lineWidth = 3; c.globalAlpha = .55 + .35 * Math.sin(time * 2);
+    for (let i = 0; i < 6; i++) { const x = hash(i + 90) * w; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 14, 40); c.lineTo(x - 6, 90); c.lineTo(x + 10, 140); c.stroke(); }
+    c.globalAlpha = 1;
+    const ct = L.floorY - h * .16;
+    c.fillStyle = '#5E4A48'; c.fillRect(L.fx + L.fw, ct, w, L.floorY - ct);
+    c.fillStyle = '#4A3836'; for (let x = L.fx + L.fw + 10; x < w; x += 70) c.fillRect(x, ct + 14, 60, L.floorY - ct - 20);
+    c.fillStyle = '#7A6462'; c.fillRect(L.fx + L.fw, ct - 8, w, 10);
+    c.fillStyle = '#3A2F3C'; c.fillRect(0, L.floorY, w, h - L.floorY);
+    c.fillStyle = '#4A3A48'; for (let i = 0; i < 12; i++) ell(c, hash(i + 100) * w, L.floorY + 14 + hash(i + 110) * (h - L.floorY), 26, 8);
+  }
+  function drawLavaOven(c, L, time) {
+    const { fx, fy, fw, fh } = L, k = kitchen;
+    k.door += ((k.menu ? 1 : 0) - k.door) * .18;
+    rrect(c, fx - 8, fy, fw + 16, fh, 22, '#6E5E66');
+    c.fillStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i < 7; i++) ell(c, fx + hash(i + 120) * fw, fy + hash(i + 130) * fh, 16, 9);
+    // the fire inside the arch
+    const ax = fx + fw / 2, ay = fy + fh * .6, ar = fw * .38;
+    c.fillStyle = '#2A1A1A'; c.beginPath(); c.arc(ax, ay, ar, Math.PI, 0); c.lineTo(ax + ar, ay + ar * .8); c.lineTo(ax - ar, ay + ar * .8); c.fill();
+    const fl = .8 + .2 * Math.sin(time * 12), big = .5 + .5 * k.door;
+    poly(c, [[ax - ar * .7, ay + ar * .7], [ax - ar * .3, ay - ar * .5 * fl * big], [ax, ay + ar * .1], [ax + ar * .3, ay - ar * .7 * fl * big], [ax + ar * .7, ay + ar * .7]], '#FF7A2E');
+    poly(c, [[ax - ar * .4, ay + ar * .7], [ax, ay - ar * .3 * fl * big], [ax + ar * .4, ay + ar * .7]], '#FFD166');
+    if (k.door > .3) { // food on a stone shelf when open
+      ['chili', 'chicken', 'pizza'].forEach((g, i) => drawFood(c, g, ax - ar * .5 + i * ar * .5, ay + ar * .55, 11));
+    } else { // iron door with a grill
+      c.globalAlpha = 1 - k.door * 2; rrect(c, ax - ar * .9, ay - ar * .6, ar * 1.8, ar * 1.35, 10, '#3E3A44');
+      c.strokeStyle = '#6A6680'; c.lineWidth = 3; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(ax - ar * .9 + i * ar * .36, ay - ar * .55); c.lineTo(ax - ar * .9 + i * ar * .36, ay + ar * .7); c.stroke(); }
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = '#E8B830'; circ(c, ax, fy + fh * .14, 10); // a little dragon emblem coin
+    glow2(c, ax, ay, ar * 2.2, 'rgba(255,140,60,A)', .25 + .1 * Math.sin(time * 6));
+  }
+  function glow2(c, x, y, r, col, a) {
+    const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
+  }
+  // recording: floating in the sky on a cloud (the sky changes every visit)
+  function drawSkyTalk(time) {
+    const skies = [['#FFB0C4', '#FFE3B0'], ['#7EC8EE', '#D9F2FA'], ['#F28C38', '#FFD9A0'], ['#3B2B5E', '#B5577A'], ['#9B6BE0', '#FFB0C4'], ['#3FB56A', '#D9F2FA']];
+    const [a, b] = skies[talkColor % skies.length];
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let i = 0; i < 6; i++) { const x = ((hash(i) * W + time * (8 + i * 3)) % (W + 160)) - 80, y = H * (.12 + hash(i + 5) * .5); ell(ctx, x, y, 40, 12); ell(ctx, x + 22, y - 9, 24, 13); }
+    ctx.fillStyle = '#FFFFFF'; for (const [dx, r] of [[-70, 30], [-30, 40], [20, 44], [66, 30]]) ell(ctx, W / 2 + dx, H * .76, r, r * .5);
+  }
+  // wardrobe: the dragon keeps clothes in a treasure chest inside the cave
+  function drawCaveClosetBg(time) {
+    rockWall(ctx, W, H, H * .88, '#2E2438', '#4A3A52'); crystals(ctx, W, H * .88, time);
+    ctx.fillStyle = '#3A2F3C'; ctx.fillRect(0, H * .88, W, H * .12);
+    for (let i = 0; i < 30; i++) { ctx.fillStyle = i % 4 ? '#F5C030' : '#E8A90C'; ell(ctx, W * .24 + (hash(i + 140) - .5) * 160, H * .88 - hash(i + 150) * 18, 8, 4); }
+    glow(W * .25, H * .5, Math.max(W, H) * .4, 'rgba(255,200,120,A)', .22);
+  }
+  // yard: a mountain peak above the clouds
+  function drawPeakBg(g, time) {
+    const sky = ctx.createLinearGradient(0, 0, 0, g); sky.addColorStop(0, '#5B4A9E'); sky.addColorStop(1, '#F2A86B');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#FFF2C6'; circ(ctx, W * .82, H * .18, 22);
+    ctx.fillStyle = '#7E6AA8'; ctx.beginPath(); ctx.moveTo(0, g);
+    for (let x = 0; x <= W + 120; x += 120) { ctx.lineTo(x + 60, g - 120 - hash(x) * 80); ctx.lineTo(x + 120, g - 30); } ctx.lineTo(W, g); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 5; i++) { const x = ((time * (6 + i * 2) + i * 200) % (W + 160)) - 80, y = g - 30 + (i % 2) * 14; ell(ctx, x, y, 50, 14); }
+    ctx.fillStyle = '#6E6474'; ctx.beginPath(); ctx.moveTo(0, g); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, g + Math.sin(x * .07) * 4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = '#857A8A'; for (let x = 14; x < W; x += 46) ell(ctx, x, g + 18 + (x % 3) * 6, 10, 5);
+  }
+  // clinic: a wizard's tower with potions
+  function drawWizardClinic(time) {
+    const C = clinicLayout(), g = C.g;
+    rockWall(ctx, W, H, g, '#3B2F6A', '#5A4A8A');
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; for (let y = 20; y < g; y += 36) for (let x = (y / 36 % 2) * 30; x < W; x += 60) ctx.strokeRect && (ctx.strokeStyle = 'rgba(0,0,0,.15)', ctx.lineWidth = 2, ctx.strokeRect(x, y, 60, 36));
+    ctx.fillStyle = '#2E2448'; ctx.fillRect(0, g, W, H - g);
+    // star rug
+    ctx.fillStyle = '#6C5CE7'; ell(ctx, C.bedX + 20, g + 16, 110, 16); star(ctx, C.bedX + 20, g + 16, 10, '#FFD166');
+    // round window with the moon
+    const wx = W * .5, wy = H * .24;
+    ctx.fillStyle = '#1C1D45'; circ(ctx, wx, wy, 38); ctx.fillStyle = '#FFF6C9'; circ(ctx, wx + 10, wy - 8, 12); ctx.fillStyle = '#1C1D45'; circ(ctx, wx + 4, wy - 12, 11);
+    for (let i = 0; i < 4; i++) star(ctx, wx - 20 + i * 12, wy + 10 + (i % 2) * 8, 2.5, '#FFFFFF');
+    ctx.strokeStyle = '#8A7AB8'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(wx, wy, 38, 0, 7); ctx.stroke();
+    // shelf with glowing potions
+    const sx = Math.min(W - 70, W * .82), sy = H * .3;
+    ctx.fillStyle = '#6B4A35'; ctx.fillRect(sx - 60, sy, 120, 8); ctx.fillRect(sx - 60, sy + 56, 120, 8);
+    ['#7EE08A', '#FF6F91', '#6FD3FF', '#FFD166', '#C79BFF', '#FF9A3C'].forEach((col, i) => {
+      const x = sx - 44 + (i % 3) * 44, y = sy + (i < 3 ? 0 : 56);
+      ctx.globalAlpha = .75 + .25 * Math.sin(time * 3 + i); ctx.fillStyle = col; circ(ctx, x, y - 12, 11); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#E9E4EE'; ctx.fillRect(x - 3, y - 28, 6, 6);
+    });
+    // a book of spells
+    rrect(ctx, W * .14 - 24, H * .3, 48, 36, 4, '#8A2E3E'); ctx.fillStyle = '#FFD166'; star(ctx, W * .14, H * .3 + 18, 8, '#FFD166');
+    // stone bed with a purple cushion (same place as the normal bed)
+    const bw = C.bedW;
+    rrect(ctx, C.bedX - bw / 2 + 8, C.bedTop + 14, bw - 16, g - C.bedTop - 14, 6, '#5A4E6E');
+    rrect(ctx, C.bedX - bw / 2, C.bedTop, bw, 22, 8, '#9B6BE0');
+    ctx.fillStyle = '#C79BFF'; ell(ctx, C.bedX - bw / 2 + 26, C.bedTop - 4, 22, 9);
+    // the wizard's table (same place as the tray)
+    ctx.fillStyle = '#6B4A35'; ctx.fillRect(C.trayX - 3, C.trayTop, 6, g - C.trayTop);
+    rrect(ctx, C.trayX - 66, C.trayTop - 6, 132, 10, 4, '#8A5A3B');
+    ctx.fillStyle = 'rgba(160,220,255,.7)'; circ(ctx, C.trayX, C.trayTop - 22, 16); ctx.fillStyle = '#5A4A3A'; ctx.fillRect(C.trayX - 10, C.trayTop - 8, 20, 4);
+    glow(C.trayX, C.trayTop - 22, 50, 'rgba(160,220,255,A)', .3 + .15 * Math.sin(time * 3));
+  }
+
   function stepGame(dt, time) {
     if (!game) return;
     game.t -= dt; game.spawn -= dt;
@@ -3257,7 +4058,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.globalAlpha = 1;
     $('hud').textContent = `${game.caught} כוכבים · עוד ${Math.ceil(Math.max(0, game.t))} שניות`;
     if (game.t <= 0) {
-      const c = game.caught; game = null; $('hud').hidden = true;
+      const c = game.caught; game = null; $('hud').hidden = true; track('game');
       state.energy = clamp(state.energy - 10); state.hunger = clamp(state.hunger - 6); state.clean = clamp(state.clean - 8); state.happy = clamp(state.happy + 6);
       say(c >= 15 ? `וואו, ${c} כוכבים! אלופים!` : c >= 6 ? `תפסנו ${c} כוכבים, היה כיף!` : `תפסנו ${c}. ננסה שוב?`, 4000);
       sfx.tada(); update();
@@ -3310,6 +4111,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       else if (world === 'closet') { drawCloset(time); sc = base * 1.25; PX = W * .24; footY = H * .87; }
       else if (world === 'yard') { drawYard(time); if (anim.petX == null || anim.petX > W || anim.petX < 0) anim.petX = W / 2; PX = anim.petX; }
       else if (world === 'clinic') { drawClinic(time); const C = clinicLayout(); sc = base * 1.15; PX = C.bedX + 10; footY = C.bedTop + 6; }
+      else if (world === 'map') { drawMap(time); }
+      else if (world === 'garden') { drawGarden(time); sc = base * 1.05; PX = Math.max(50, W * .12); footY = H * .5; }
+      else if (world === 'market') { drawMarket(time, dt); sc = base * .95; PX = W * .3; footY = H * .72; }
+      else if (world === 'school') { drawSchool(time); sc = base * 1.15; footY = H * .9; }
+      else if (world === 'beach') { drawBeach(time, dt); sc = base * 1.1; PX = W * .42; footY = H * .78; }
+      else if (world === 'contest') { drawContest(time); sc = base * 1.15; footY = H * .62; }
+      const TR = trickFx(t);
       // ---- picked up with the mouse/finger, or falling back down
       const floorY = footY, D = anim.drag;
       let lifted = false, tilt = 0;
@@ -3342,17 +4150,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const breath = reduce ? 0 : Math.sin(time * (inBed ? 1.3 : 2.6)) * .03 + anim.squish * Math.sin(time * 30) * .07;
       const u = 46 * sc;
       const yuck = clinic && t < clinic.yuckUntil;
-      drawAnimal(ctx, PX, footY, {
+      if (world !== 'map') drawAnimal(ctx, PX + TR.dx, footY, {
         animal: state.animal, color: state.color, scale: sc, stage: stageIdx(d), time, mood: yuck || nausea ? 20 : m,
         sleeping: inBed, sick: sick() || yuck || nausea, clean: bathing ? 100 : state.clean, happy: state.happy,
-        talking, talkOpen, eating: eating || (!!D && !nausea && !dizzy), singing, listening, dizzy, lifted, tilt,
-        blink: (blinkT > 0 && !listening) || yuck, wear: inBed ? { ...state.wear, glasses: null } : state.wear, bob,
-        breath: breath + (yuck || nausea ? Math.sin(time * 30) * .03 : 0),
+        talking, talkOpen, eating: eating || (!!D && !nausea && !dizzy), singing, listening, dizzy, lifted, tilt: tilt + TR.tilt,
+        blink: (blinkT > 0 && !listening) || yuck, wear: inBed ? { ...state.wear, glasses: null } : state.wear, bob: bob + TR.dy,
+        breath: breath - TR.squash + (yuck || nausea ? Math.sin(time * 30) * .03 : 0),
       });
       // dizzy: little stars circling the head
       if (dizzy) { const hy = footY - u * 2.35; for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; star(ctx, PX + Math.cos(a) * u * .75, hy + Math.sin(a) * u * .18, 5, '#FFD166'); } }
       if (inBed) { drawBlanket(R, u); drawNight(R); }
       if (world === 'clinic' && clinic) drawClinicFront(time, dt, PX, footY, sc);
+      if (world === 'market') drawMarketFront(time);
       if (bathing && Math.random() < .5) { parts.push({ x: PX + (Math.random() - .5) * u * 2, y: groundY() - Math.random() * u * 2.4, vx: (Math.random() - .5) * 30, vy: -30 - Math.random() * 40, life: 1, type: 'bubble', s: 3 + Math.random() * 5 }); parts.push({ x: PX + (Math.random() - .5) * u * 2.2, y: groundY() - u * 3.4, vx: 0, vy: 260, life: .5, type: 'drop', s: 3 }); }
       if (singing && Math.random() < .06) parts.push({ x: PX + u * .9, y: footY - u * 2.4, vx: 30 + Math.random() * 20, vy: -40, life: 1, type: 'note', s: 10 });
       if (inBed && Math.random() < .015) parts.push({ x: PX + u * .7, y: footY - u * 2.6, vx: 15, vy: -25, life: 1, type: 'z', s: 15 });
@@ -3372,7 +4181,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   let secs = 0;
   setInterval(() => {
     if (!state || $('gameView').hidden) return;
-    simulate(1 / 3600);
+    simulate(1 / 3600); gardenTick();
     checkBirthday(false);
     secs++;
     if (secs % 25 === 0 && !state.sleeping && !game) {

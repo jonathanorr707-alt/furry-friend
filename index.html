@@ -264,7 +264,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .install-btn svg { stroke: #FFFFFF; }
 #chooseView .install-btn { align-self: center; }
 .ios-help { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(20,20,40,.5); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.ios-steps { margin: 0; font-size: 1.1rem; line-height: 1.9; color: #23213D; }
+.ios-steps { margin: 0; padding-inline-start: 1.4em; font-size: 1.1rem; line-height: 1.8; color: #23213D; display: flex; flex-direction: column; gap: 6px; max-width: 34ch; }
+.ios-steps b { color: #F2694B; }
 .ios-steps svg { width: 20px; height: 20px; stroke: #4C9FE6; fill: none; stroke-width: 2; vertical-align: -4px; }
 .reset-ask { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; background: rgba(255,255,255,.95); color: #23213D; border-radius: 16px; padding: 8px 14px; }
 @media (max-width: 560px) {
@@ -409,7 +410,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 <div class="ios-help" id="iosHelp" hidden dir="rtl">
   <div class="drive-card">
     <h2>התקנה באייפון</h2>
-    <p class="ios-steps">1. לוחצים על כפתור השיתוף <svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9"/></svg> בתחתית המסך<br>2. בוחרים "הוספה למסך הבית"<br>3. לוחצים "הוסף"</p>
+    <ol class="ios-steps" id="iosSteps"></ol>
     <button class="primary" id="iosHelpClose">הבנתי</button>
   </div>
 </div>
@@ -832,7 +833,30 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   window.addEventListener('appinstalled', () => { installPrompt = null; refreshInstall(); });
   async function doInstall() {
     if (installPrompt) { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; refreshInstall(); }
-    else if (isIOS) $('iosHelp').hidden = false;
+    else if (isIOS) { fillIosSteps(); $('iosHelp').hidden = false; }
+  }
+  // iPhone has no one-tap install: it is "Add to Home Screen" in the share menu, and the steps differ per browser
+  function fillIosSteps() {
+    const ua = navigator.userAgent, SHARE = '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9"/></svg>';
+    const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//i.test(ua) || (!/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
+    let steps;
+    if (inApp) steps = [
+      'המשחק נפתח בתוך אפליקציה אחרת (למשל וואטסאפ), ומשם אי אפשר להתקין.',
+      `לוחצים על כפתור השיתוף ${SHARE} או על "פתח בספארי" / אייקון המצפן`,
+      'כשהמשחק נפתח ב<b>ספארי</b>, לוחצים שוב על "התקנה" במשחק',
+    ];
+    else if (/CriOS/.test(ua)) steps = [
+      `ב-Chrome: לוחצים על כפתור השיתוף ${SHARE} <b>למעלה</b>, בשורת הכתובת`,
+      'גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>',
+      'לוחצים <b>"הוסף"</b>. אם אין את האפשרות הזאת, פותחים את הקישור בספארי',
+    ];
+    else steps = [
+      `בספארי: לוחצים על כפתור השיתוף ${SHARE} למטה. אם לא רואים אותו, לוחצים קודם על <b>•••</b>`,
+      'גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>',
+      'לוחצים <b>"הוסף"</b>, ואייקון החתול מופיע במסך הבית',
+      'אין "הוספה למסך הבית"? כנראה שהקישור נפתח מוואטסאפ. לוחצים על <b>אייקון המצפן</b> כדי לפתוח בספארי, ומנסים שוב',
+    ];
+    $('iosSteps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
   }
   $('installBtn').onclick = doInstall; $('installBtn2').onclick = doInstall;
   $('iosHelpClose').onclick = () => { $('iosHelp').hidden = true; };

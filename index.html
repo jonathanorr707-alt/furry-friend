@@ -83,6 +83,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
 /* choose screen */
 .animals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.family-title { grid-column: 1 / -1; font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: #23213D; margin: 18px 4px -2px; }
+.family-title:first-child { margin-top: 0; }
 .animal-card {
   background: var(--surface); border: 3px solid var(--line); border-radius: 20px; padding: 8px 8px 12px;
   display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
@@ -563,10 +565,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
               stages: ['ארנבון קטן', 'ארנב צעיר', 'ארנב בוגר'], sound: 'סניף סניף!', base: 700 },
     parrot: { label: 'תוכי',  name: 'קוקו', colors: ['#56C26A', '#4C9FE6', '#E8574F'], food: 'seeds', foodName: 'גרעינים',
               stages: ['גוזל', 'תוכי צעיר', 'תוכי בוגר'], sound: 'קרררע!', base: 620 },
-    dragon: { label: 'דרקון', name: 'גחלת', colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: 'פלפל חריף',
+    dragon: { label: 'דרקון', name: 'גחלת', colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: 'פלפל חריף', family: 'dragon',
               stages: ['דרקון תינוק', 'דרקון צעיר', 'דרקון בוגר'], sound: 'רואאר!', base: 240 },
     unicorn: { label: 'חד-קרן', name: 'קשת', colors: ['#FFFFFF', '#FFD6EC', '#D9C8FF'], food: 'apple', foodName: 'תפוח', hidden: true,
               stages: ['סייחה קטנה', 'חד-קרן צעירה', 'חד-קרן בוגרת'], sound: 'ניייי!', base: 820 },
+    dino:    { label: 'דינוזאור', name: 'רקסי', colors: ['#5DBB63', '#F28C38', '#9B6BE0'], food: 'lavafruit', foodName: 'פרי לבה', family: 'dragon', synth: 'dragon',
+              stages: ['דינוזאור תינוק', 'דינוזאור צעיר', 'דינוזאור בוגר'], sound: 'ראאא!', base: 260 },
+    monster: { label: 'מפלצת לבה', name: 'בום', colors: ['#6B6570', '#4A5568', '#5B4A6E'], food: 'coals', foodName: 'גחלים', family: 'dragon', synth: 'dragon',
+              stages: ['מפלצונת קטנה', 'מפלצת צעירה', 'מפלצת ענק'], sound: 'בום בום!', base: 180 },
+    phoenix: { label: 'עוף החול', name: 'שלהבת', colors: ['#E8452C', '#3F7FD9', '#D9479B'], food: 'fireseeds', foodName: 'זרעי אש', family: 'dragon', synth: 'parrot',
+              stages: ['אפרוח אש', 'עוף חול צעיר', 'עוף חול בוגר'], sound: 'קיייאה!', base: 700 },
+    serpent: { label: 'נחש קריסטל', name: 'זוהר', colors: ['#6FD3E8', '#3FB58A', '#F08AC0'], food: 'crystals', foodName: 'קריסטלים', family: 'dragon', synth: 'rabbit',
+              stages: ['נחשון קטן', 'נחש צעיר', 'נחש בוגר'], sound: 'ססססס!', base: 560 },
   };
   const TREATS = [
     { id: 'cookie',   name: 'עוגייה', price: 3,  hunger: 12, happy: 10 },
@@ -739,7 +749,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
   function animalNote(freq, start, dur) {
     const a = audio(); if (!a) return;
-    const kind = state.animal;
+    const kind = ANIMALS[state.animal].synth || state.animal;
     const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
     f.type = kind === 'parrot' ? 'bandpass' : 'lowpass';
     f.frequency.value = kind === 'dog' ? 900 : kind === 'parrot' ? freq * 2 : kind === 'dragon' ? 1100 : 3000;
@@ -1097,6 +1107,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (o.animal === 'parrot') F = drawParrot(c, u, t, o, col, dark, light, hs);
     else if (o.animal === 'dragon') F = drawDragon(c, u, t, o, col, dark, light, hs);
     else if (o.animal === 'unicorn') F = drawUnicorn(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'dino') F = drawDino(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'monster') F = drawMonster(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'phoenix') F = drawPhoenix(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'serpent') F = drawSerpent(c, u, t, o, col, dark, light, hs);
     else F = drawMammal(c, u, t, o, col, dark, light, hs);
     drawFace(c, F, o);
     drawDirt(c, F, o, u, t);
@@ -1443,7 +1457,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const box = $('animalCards'); box.innerHTML = '';
     previews.length = 0;
     const pets = loadPets();
+    // home animals first, then a gap and a new row for the dragon family
+    const FAMS = [['home', 'חיות הבית 🏠'], ['dragon', 'משפחת הדרקון 🔥']];
+    for (const [fam, title] of FAMS) {
+      const hd = document.createElement('div'); hd.className = 'family-title'; hd.textContent = title; box.append(hd);
     for (const [id, A] of Object.entries(ANIMALS)) {
+      if (familyOf(id) !== fam) continue;
       if (A.hidden && !unlocks()[id]) continue;
       const b = document.createElement('button'); b.className = 'animal-card'; b.type = 'button'; b.dataset.id = id;
       const cv = document.createElement('canvas'); const lab = document.createElement('span');
@@ -1451,6 +1470,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       b.append(cv, lab); box.append(b);
       b.onclick = () => pickAnimal(id);
       previews.push({ id, cv, saved: pets[id] });
+    }
     }
     pickAnimal(choice.animal);
   }
@@ -1908,8 +1928,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const Y = yardLayout();
       if (Math.hypot(x - Y.sign.x, y - Y.sign.y) < 55) { startStarGame(); return; }
       if (Math.hypot(x - Y.bucket.x, y - (Y.bucket.y - 30)) < 50) { if (canPlay()) { closeSheet(); openFish(); } return; }
-      if (Math.abs(x - Y.car.x) < 70 && Math.abs(y - Y.car.y + 20) < (state.animal === 'dragon' ? 90 : 50)) {
-        if (canPlay()) { closeSheet(); if (state.animal === 'dragon') openFly(); else openDrive(); update(); }
+      if (Math.abs(x - Y.car.x) < 70 && Math.abs(y - Y.car.y + 20) < (isDragonWorld() ? 90 : 50)) {
+        if (canPlay()) { closeSheet(); if (canFly()) openFly(); else openDrive(); update(); }
         return;
       }
     } else if (world === 'clinic' && clinic) {
@@ -1991,7 +2011,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   let bath = null;
   function petGeo(animal, scale, stage) {
     const u = 46 * scale, hs = stage === 0 ? 1.18 : stage === 1 ? 1.07 : 1;
-    if (animal === 'parrot') { const hr = .62 * u * hs; return { u, hr, hy: -1.75 * u - (hs - 1) * u * .4, by: -1.05 * u, brx: .74 * u, bry: 1.0 * u }; }
+    if (isBird(animal)) { const hr = .62 * u * hs; return { u, hr, hy: -1.75 * u - (hs - 1) * u * .4, by: -1.05 * u, brx: .74 * u, bry: 1.0 * u }; }
     const hr = .74 * u * hs; return { u, hr, hy: -1.55 * u - hr * .55, by: -.72 * u, brx: .7 * u, bry: .7 * u };
   }
   function bathLayout() {
@@ -2122,7 +2142,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawBath(dt, time) {
     const c = bctx, L = bath.L, w = L.w, h = L.h;
     c.clearRect(0, 0, w, h);
-    if (state.animal === 'dragon') drawSpringBack(c, L, w, h, time); else {
+    if (isDragonWorld()) drawSpringBack(c, L, w, h, time); else {
     // wall tiles
     c.fillStyle = '#D7EEF7'; c.fillRect(0, 0, w, L.floorY);
     c.strokeStyle = '#BFDDEB'; c.lineWidth = 2;
@@ -2163,7 +2183,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       c.fillStyle = `rgba(200,225,245,${.5 * a})`; circ(c, cl.x + ox + r * .3, cl.y + oy + r * .3, r * .35);
     }
     // tub front
-    const drg = state.animal === 'dragon';
+    const drg = isDragonWorld();
     c.fillStyle = drg ? '#5A4A52' : '#FFFFFF'; c.strokeStyle = drg ? '#3B3038' : '#CFE0EA'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(L.tubL, L.tubTop); c.lineTo(L.tubR, L.tubTop);
     c.quadraticCurveTo(L.tubR, L.tubTop + L.tubH, L.tubR - 50, L.tubTop + L.tubH); c.lineTo(L.tubL + 50, L.tubTop + L.tubH);
@@ -2252,7 +2272,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     L.stage = stageIdx(ageDay());
     L.g = petGeo(state.animal, L.scale, L.stage);
     L.cx = Math.min(w * .6, w - L.g.hr * 4.2); L.base = L.floorY - 6;
-    L.mouth = { x: L.cx, y: L.base + L.g.hy + L.g.hr * (state.animal === 'parrot' ? .3 : .42) };
+    L.mouth = { x: L.cx, y: L.base + L.g.hy + L.g.hr * (isBird(state.animal) ? .3 : .42) };
     L.tableX = Math.min(w - 56, L.cx + L.g.hr * 2.6); L.tableY = L.floorY - Math.max(70, L.g.u * 1.5);
     L.plate = { x: L.tableX, y: L.tableY - 6 };
     return L;
@@ -2369,7 +2389,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const k = kitchen, c = kctx, L = k.L, w = L.w, h = L.h;
     $('kitchenCoins').textContent = state.coins;
     c.clearRect(0, 0, w, h);
-    if (state.animal === 'dragon') { drawLavaKitchen(c, L, w, h, time); drawLavaOven(c, L, time); } else {
+    if (isDragonWorld()) { drawLavaKitchen(c, L, w, h, time); drawLavaOven(c, L, time); } else {
     // wall, window, lamp
     c.fillStyle = '#FFF1D6'; c.fillRect(0, 0, w, L.floorY);
     c.fillStyle = '#FBE3B8'; for (let x = 0; x < w; x += 36) for (let y = L.floorY - h * .34; y < L.floorY - h * .16; y += 18) if ((x / 36 + (y / 18 | 0)) % 2) c.fillRect(x, y, 36, 18);
@@ -3038,7 +3058,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
   // ---- recording world: just the pet on a soft colored background (new color every visit)
   function drawTalkWorld(time) {
-    if (state.animal === 'dragon') { drawSkyTalk(time); return; }
+    if (isDragonWorld()) { drawSkyTalk(time); return; }
     const col = TALK_COLORS[talkColor % TALK_COLORS.length];
     ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
     glow(W / 2, H * .5, Math.max(W, H) * .6, 'rgba(255,255,255,A)', .45);
@@ -3068,7 +3088,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     c.restore();
   }
   function drawCloset(time) {
-    if (state.animal === 'dragon') drawCaveClosetBg(time); else {
+    if (isDragonWorld()) drawCaveClosetBg(time); else {
     ctx.fillStyle = '#EBDDF5'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.35)';
     for (let y = 20; y < H * .88; y += 40) for (let x = (y / 40 % 2) * 20; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.fill(); }
@@ -3084,7 +3104,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const B = closetBox();
     rrect(ctx, B.x0 - 10, B.top - 26, B.w + 20, B.bot - B.top + 36, 12, '#9A6644');
     rrect(ctx, B.x0 - 16, B.top - 34, B.w + 32, 16, 6, '#7A4C30');
-    if (state.animal === 'dragon') { ctx.fillStyle = '#E8B830'; for (const fx of [.02, .98]) ctx.fillRect(B.x0 - 10 + (B.w + 20) * fx - 6, B.top - 26, 12, B.bot - B.top + 36); ctx.fillRect(B.x0 - 16, B.top - 38, B.w + 32, 6); circ(ctx, B.x0 + B.w / 2, B.top - 30, 9); }
+    if (isDragonWorld()) { ctx.fillStyle = '#E8B830'; for (const fx of [.02, .98]) ctx.fillRect(B.x0 - 10 + (B.w + 20) * fx - 6, B.top - 26, 12, B.bot - B.top + 36); ctx.fillRect(B.x0 - 16, B.top - 38, B.w + 32, 6); circ(ctx, B.x0 + B.w / 2, B.top - 30, 9); }
     // open doors
     poly(ctx, [[B.x0 - 10, B.top - 18], [B.x0 - 44, B.top - 6], [B.x0 - 44, B.bot - 6], [B.x0 - 10, B.bot + 6]], '#B57A4E');
     ctx.fillStyle = '#E8B830'; circ(ctx, B.x0 - 36, (B.top + B.bot) / 2, 4);
@@ -3105,7 +3125,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function yardLayout() { const g = groundY(); return { sign: { x: Math.max(70, W * .16), y: g - 70 }, bucket: { x: Math.max(150, W * .33), y: g - 4 }, car: { x: Math.min(W - 80, W * .82), y: g + 4 } }; }
   function drawYard(time) {
     const g = groundY();
-    if (state.animal === 'dragon') drawPeakBg(g, time); else {
+    if (isDragonWorld()) drawPeakBg(g, time); else {
     const sky = ctx.createLinearGradient(0, 0, 0, g); sky.addColorStop(0, '#A9D8EA'); sky.addColorStop(1, '#E4F4F1');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#FFE48A'; circ(ctx, W * .85, H * .2, 24);
@@ -3137,7 +3157,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = '#3B82C4'; ctx.fillRect(bx - 30, by - 38, 60, 7);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx - 24, by - 24, 48, 4);
     // the car
-    if (state.animal === 'dragon') {
+    if (isDragonWorld()) {
       // the dragon flies instead of driving: a little castle tower with a flag
       const tx = Y.car.x, ty = Y.car.y;
       ctx.save(); ctx.translate(tx - 26, 0); drawTower(ctx, 0, ty - 70, ty, 52, false); ctx.restore();
@@ -3163,7 +3183,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     return home;
   }
   function drawClinic(time) {
-    if (state.animal === 'dragon') { drawWizardClinic(time); return; }
+    if (isDragonWorld()) { drawWizardClinic(time); return; }
     const C = clinicLayout(), g = C.g;
     ctx.fillStyle = '#DDF2EC'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, H * .55, W, g - H * .55);
@@ -3212,7 +3232,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawClinicFront(time, dt, PX, footY, sc) {
     const T = clinicTools(), t = nowS();
     const G = petGeo(state.animal, sc, stageIdx(ageDay()));
-    const mouth = { x: PX, y: footY + G.hy + G.hr * (state.animal === 'parrot' ? .3 : .42) };
+    const mouth = { x: PX, y: footY + G.hy + G.hr * (isBird(state.animal) ? .3 : .42) };
     // medicine spoon
     if (clinic.drag === 'spoon' && Math.hypot(T.spoon.x - mouth.x, T.spoon.y - mouth.y) < G.hr * .8 + 14) {
       clinic.drag = null;
@@ -3253,7 +3273,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
   function drawScene(time, inBed, night0) {
-    const R = room(), g = R.g, night = night0 ?? inBed, dragon = state.animal === 'dragon';
+    const R = room(), g = R.g, night = night0 ?? inBed, dragon = isDragonWorld();
     if (dragon) drawCaveBase(R, time); else drawRoomBase(R, time, night);
     drawDecor(time, false);
     if (dragon) drawNest(R, inBed); else drawBed(R, inBed);
@@ -3281,7 +3301,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawBlanket(R, u) {
     const L = R.bx - R.bw / 2, top = u ? R.bedTop - u * .55 : R.bedTop - 2;
     const x0 = u ? L + 26 : L + R.bw * .45, x1 = R.bx + R.bw / 2 - 12;
-    ctx.fillStyle = state.animal === 'dragon' ? '#6E9E4B' : '#5B7FD1'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, R.g - 10 - top, 10) : ctx.rect(x0, top, x1 - x0, R.g - 10 - top); ctx.fill();
+    ctx.fillStyle = isDragonWorld() ? '#6E9E4B' : '#5B7FD1'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, R.g - 10 - top, 10) : ctx.rect(x0, top, x1 - x0, R.g - 10 - top); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.25)'; for (let x = x0 + 12; x < x1 - 6; x += 18) ctx.fillRect(x, top + 12, 6, R.g - 24 - top);
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, top, x1 - x0, 10, 5) : ctx.rect(x0, top, x1 - x0, 10); ctx.fill();
   }
@@ -4240,7 +4260,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   // and move over when you pick another pet.
   const HOUSE_MAX = 3, ADOPT_PRICE = 500;
   const SHARED = ['coins', 'owned', 'decor', 'basket', 'garden', 'photos', 'outfits', 'xp', 'stats', 'stickers', 'daily', 'egg', 'holidaySeen', 'lastGift', 'house', 'muted'];
-  const familyOf = a => (a === 'dragon' ? 'dragon' : 'home'); // which set of worlds the animal lives in
+  const familyOf = a => (ANIMALS[a] && ANIMALS[a].family) || 'home'; // which set of worlds the animal lives in
   const house = () => (state.house = state.house || { mates: [] });
   const mates = () => (state ? house().mates : []);
   const petKey = p => p.id || (p.id = (p.born || Date.now()) + '-' + p.animal + '-' + Math.floor(Math.random() * 1e4));
@@ -4394,6 +4414,121 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     const h = holidayToday(), key = h ? h.id + new Date().getFullYear() + '-' + h.day : '';
     if (h && state.holidaySeen !== key) { state.holidaySeen = key; state.coins += 10; setTimeout(() => toast(h.hello + ' מתנת חג: 10 מטבעות'), 900); save(); }
   }
+
+  // ================= the dragon family: dinosaur, lava monster, phoenix, crystal serpent =================
+  // They all live in the dragon's worlds (cave home, lava kitchen, wizard clinic...).
+  const isDragonWorld = () => !!state && familyOf(state.animal) === 'dragon';
+  const isBird = a => a === 'parrot' || a === 'phoenix';
+  const canFly = () => ['dragon', 'phoenix'].includes(state.animal) || isDragonWorld(); // the whole family plays the flying game in the dragon yard
+
+  // the dinosaur: round body, spikes along the back, a thick tail and tiny arms
+  function drawDino(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, belly = mix(o.color, '#FFF1C9', .6), sw = Math.sin(t * 2.2) * .1;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // thick tail
+    c.fillStyle = col; c.beginPath(); c.moveTo(u * .35, -u * .25); c.quadraticCurveTo(u * 1.25, -u * (.2 + sw), u * 1.45, -u * (.55 + sw)); c.quadraticCurveTo(u * 1.1, -u * .65, u * .4, -u * .85); c.closePath(); c.fill();
+    for (let i = 0; i < 3; i++) poly(c, [[u * (.75 + i * .22), -u * (.5 + i * .04 + sw * i * .5)], [u * (.85 + i * .22), -u * (.75 + i * .05 + sw * i * .5)], [u * (.95 + i * .22), -u * (.48 + i * .04 + sw * i * .5)]], dark);
+    // back spikes
+    for (const k of [-1, 1]) for (let i = 0; i < 2; i++) poly(c, [[k * u * (.3 + i * .2), -u * (1.32 - i * .12)], [k * u * (.42 + i * .2), -u * (1.6 - i * .14)], [k * u * (.54 + i * .2), -u * (1.25 - i * .12)]], dark);
+    // body + belly
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .72, u * .72);
+    c.fillStyle = belly; ell(c, 0, -u * .6, u * .44, u * .48);
+    // big feet with claws, tiny arms
+    c.fillStyle = shade(o.color, -15); ell(c, -u * .38, -u * .08, u * .27, u * .14); ell(c, u * .38, -u * .08, u * .27, u * .14);
+    c.fillStyle = '#FFF6E0'; for (const k of [-1, 1]) for (const dx of [-.12, 0, .12]) circ(c, k * u * .38 + dx * u, -u * .01, u * .038);
+    c.fillStyle = col; for (const k of [-1, 1]) ell(c, k * u * .5, -u * .95, u * .1, u * .17, k * .6);
+    // head: wide snout, no ears, spikes on top
+    for (let i = -1; i <= 1; i++) poly(c, [[i * hr * .3 - hr * .12, hy - hr * .82], [i * hr * .3, hy - hr * 1.2 + Math.abs(i) * hr * .1], [i * hr * .3 + hr * .12, hy - hr * .82]], dark);
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.08, hr * .96);
+    c.fillStyle = belly; ell(c, 0, hy + hr * .38, hr * .6, hr * .34);
+    c.fillStyle = shade(o.color, -55); ell(c, -hr * .15, hy + hr * .22, hr * .05, hr * .035); ell(c, hr * .15, hy + hr * .22, hr * .05, hr * .035);
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (const [x, y] of [[-.5, -.4], [.55, -.3], [-.2, -.6]]) circ(c, hr * x, hy + hr * y, hr * .07); // spots
+    return { a: 'dino', hr, hy, ex: hr * .38, ey: hy - hr * .12, my: hy + hr * .5, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // the lava monster: a big friendly rock creature; its cracks glow brighter the happier it is
+  const LAVA_GLOW = { '#6B6570': '#FF8A2A', '#4A5568': '#4FC3F7', '#5B4A6E': '#C77DFF' };
+  function drawMonster(c, u, t, o, col, dark, light, hs) {
+    const hr = .76 * u * hs, hy = -1.5 * u - hr * .55, glowCol = LAVA_GLOW[o.color] || '#FF8A2A';
+    const power = Math.max(.15, Math.min(1, (o.mood || 60) / 100)) * (.85 + Math.sin(t * 3) * .15);
+    const cracks = (pts, w) => { c.strokeStyle = glowCol; c.globalAlpha = power; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.globalAlpha = 1; };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // glow around the body
+    const gr = c.createRadialGradient(0, -u * 1.2, u * .2, 0, -u * 1.2, u * 1.8); gr.addColorStop(0, glowCol + '55'); gr.addColorStop(1, glowCol + '00');
+    c.fillStyle = gr; c.globalAlpha = power; c.fillRect(-u * 1.8, -u * 3, u * 3.6, u * 3); c.globalAlpha = 1;
+    // chunky arms
+    for (const k of [-1, 1]) { c.fillStyle = shade(o.color, -10); ell(c, k * u * .72, -u * .7, u * .2, u * .34, k * .3); }
+    // rocky body (a bumpy shape)
+    c.fillStyle = col; c.beginPath();
+    for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, r = u * (.74 + (i % 2) * .05); const x = Math.cos(a) * r, y = -u * .74 + Math.sin(a) * r * .98; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.fill();
+    c.fillStyle = shade(o.color, 18); ell(c, -u * .2, -u * 1.05, u * .2, u * .12, -.3);
+    cracks([[-u * .3, -u * 1.2], [-u * .15, -u * .9], [-u * .32, -u * .6], [-u * .18, -u * .3]], Math.max(2, u * .06));
+    cracks([[u * .35, -u * 1.1], [u * .18, -u * .8], [u * .38, -u * .5]], Math.max(2, u * .05));
+    // stumpy feet
+    c.fillStyle = shade(o.color, -20); ell(c, -u * .38, -u * .07, u * .26, u * .13); ell(c, u * .38, -u * .07, u * .26, u * .13);
+    // little rock horns and a bumpy head
+    for (const k of [-1, 1]) poly(c, [[k * hr * .45, hy - hr * .7], [k * hr * .7, hy - hr * 1.18], [k * hr * .85, hy - hr * .55]], shade(o.color, -25));
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.08, hr * .95);
+    c.fillStyle = shade(o.color, 15); ell(c, hr * .45, hy - hr * .55, hr * .18, hr * .1, .4);
+    cracks([[-hr * .75, hy - hr * .3], [-hr * .5, hy - hr * .1], [-hr * .65, hy + hr * .2]], Math.max(2, hr * .06));
+    cracks([[hr * .1, hy - hr * .9], [hr * .2, hy - hr * .6]], Math.max(2, hr * .05));
+    return { a: 'monster', hr, hy, ex: hr * .38, ey: hy - hr * .1, my: hy + hr * .45, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // the phoenix: the parrot's body, with a tail and crest of flames
+  const PHOENIX_FIRE = { '#E8452C': ['#FFD23F', '#FF8A2A'], '#3F7FD9': ['#FFFFFF', '#8FD3FF'], '#D9479B': ['#FFC2E8', '#B05CFF'] };
+  function drawPhoenix(c, u, t, o, col, dark, light, hs) {
+    const [f1, f2] = PHOENIX_FIRE[o.color] || PHOENIX_FIRE['#E8452C'];
+    // flame tail feathers behind the body
+    for (let i = 0; i < 5; i++) {
+      const a = -2.25 + i * .2, len = u * (1.25 + (i % 2) * .3), wv = Math.sin(t * 6 + i) * u * .06;
+      c.save(); c.translate(u * .35, -u * .55); c.rotate(a);
+      c.fillStyle = i % 2 ? f2 : f1; c.beginPath(); c.moveTo(-u * .1, 0); c.quadraticCurveTo(wv, len * .6, 0, len); c.quadraticCurveTo(u * .1 + wv, len * .5, u * .1, 0); c.fill();
+      c.restore();
+    }
+    const F = drawParrot(c, u, t, o.flap ? { ...o, singing: true } : o, col, dark, light, hs);
+    // flame crest on top
+    for (let i = -1; i <= 1; i++) {
+      const x = i * F.hr * .32, h = F.hr * (.55 + (i === 0) * .25) + Math.sin(t * 8 + i) * F.hr * .06;
+      c.fillStyle = f2; c.beginPath(); c.moveTo(x - F.hr * .14, F.hy - F.hr * .8); c.quadraticCurveTo(x - F.hr * .1, F.hy - F.hr * .8 - h * .6, x, F.hy - F.hr * .8 - h); c.quadraticCurveTo(x + F.hr * .1, F.hy - F.hr * .8 - h * .6, x + F.hr * .14, F.hy - F.hr * .8); c.fill();
+      c.fillStyle = f1; ell(c, x, F.hy - F.hr * .85 - h * .25, F.hr * .06, h * .25);
+    }
+    if (Math.sin(t * 3) > .7) star(c, u * .6, -u * 1.9, 4, f1);
+    return F;
+  }
+
+  // the crystal serpent: a coiled body, crystal scales and little crystal horns
+  function drawSerpent(c, u, t, o, col, dark, light, hs) {
+    const hr = .72 * u * hs, hy = -1.55 * u - hr * .5, crys = shade(o.color, -30), sh = Math.sin(t * 2) * u * .04;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // tail tip curling out at the side
+    c.strokeStyle = col; c.lineWidth = u * .16; c.beginPath(); c.moveTo(u * .55, -u * .2); c.quadraticCurveTo(u * 1.15, -u * .2 + sh, u * 1.05, -u * .65); c.stroke();
+    poly(c, [[u * 1.0, -u * .62], [u * 1.12, -u * .9], [u * 1.15, -u * .6]], crys);
+    // three coils, biggest at the bottom
+    for (const [y, rx, ry] of [[-.22, .78, .24], [-.6, .64, .22], [-.95, .5, .2]]) {
+      c.fillStyle = col; ell(c, 0, u * y, u * rx, u * ry);
+      c.fillStyle = light; ell(c, 0, u * y + u * ry * .25, u * rx * .7, u * ry * .45);
+      c.fillStyle = crys; for (let k = -2; k <= 2; k++) poly(c, [[k * u * rx * .35 - u * .05, u * y - u * ry * .6], [k * u * rx * .35, u * y - u * ry * 1.05], [k * u * rx * .35 + u * .05, u * y - u * ry * .6]], crys);
+    }
+    // neck rising to the head
+    c.fillStyle = col; ell(c, 0, -u * 1.2, u * .3, u * .3);
+    // crystal horns
+    for (const k of [-1, 1]) { poly(c, [[k * hr * .3, hy - hr * .75], [k * hr * .5, hy - hr * 1.35], [k * hr * .62, hy - hr * .7]], crys); c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, k * hr * .47, hy - hr * .95, hr * .03, hr * .12, k * .3); }
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.04, hr * .92);
+    c.fillStyle = light; ell(c, 0, hy + hr * .38, hr * .55, hr * .3);
+    // forked tongue now and then
+    if (Math.sin(t * 1.7) > .8 && !o.eating && !o.talking) { c.strokeStyle = '#E8455A'; c.lineWidth = Math.max(1.5, hr * .05); c.beginPath(); c.moveTo(0, hy + hr * .55); c.lineTo(0, hy + hr * .8); c.lineTo(-hr * .07, hy + hr * .9); c.moveTo(0, hy + hr * .8); c.lineTo(hr * .07, hy + hr * .9); c.stroke(); }
+    // sparkles
+    if (Math.sin(t * 2.5) > .6) star(c, -u * .5, -u * .9, 4, '#FFFFFF');
+    return { a: 'serpent', hr, hy, ex: hr * .38, ey: hy - hr * .1, my: hy + hr * .45, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // their foods
+  FOOD_ART.lavafruit = c => { c.fillStyle = '#FF7A2A'; circ(c, 0, 2, 13); c.fillStyle = '#FFD23F'; ell(c, -4, -2, 4, 6, -.4); c.fillStyle = '#C8381E'; for (const [x, y] of [[5, 6], [-6, 8], [7, -3]]) circ(c, x, y, 2); poly(c, [[0, -11], [-6, -19], [5, -15]], '#3E9C46'); };
+  FOOD_ART.coals = c => { for (const [x, y, r] of [[-7, 4, 8], [6, 5, 8], [0, -4, 8]]) { c.fillStyle = '#3A3036'; circ(c, x, y, r); c.fillStyle = '#FF7A2A'; ell(c, x + 1, y + 1, r * .45, r * .25, .5); } c.fillStyle = 'rgba(255,200,80,.8)'; circ(c, 2, -12, 2); circ(c, -5, -13, 1.5); };
+  FOOD_ART.fireseeds = c => { c.fillStyle = '#B07A4C'; c.beginPath(); c.ellipse(0, 5, 15, 7, 0, 0, Math.PI); c.fill(); for (const [x, y] of [[-8, 2], [-3, -1], [3, 1], [8, 3], [0, 4]]) { c.fillStyle = '#FF8A2A'; ell(c, x, y, 3, 2, x * .1); c.fillStyle = '#FFD23F'; circ(c, x, y - 1, 1); } };
+  FOOD_ART.crystals = c => { for (const [x, h, col] of [[-8, 16, '#8FD3FF'], [0, 22, '#C79BFF'], [8, 14, '#7EE0C2']]) { poly(c, [[x - 4, 10], [x - 4, 10 - h * .7], [x, 10 - h], [x + 4, 10 - h * .7], [x + 4, 10]], col); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x - 2, 10 - h * .7, 1.5, h * .6); } };
 
   // ================= levels =================
   const XP_PER_ACTION = 5;

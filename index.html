@@ -338,6 +338,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .flyg { background: #3B2B5E; }
 #flyCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 
+/* drawing room */
+.drawg { background: #F3DFBC; }
+#artCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.draw-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px max(12px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.draw-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.draw-bar .dot { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,.2); cursor: pointer; padding: 0; }
+.draw-bar .dot.eraser { border-color: #C9CDD8; }
+.draw-bar .dot.on { transform: scale(1.18); box-shadow: 0 0 0 3px #23213D; }
+.draw-bar .tool { min-width: 44px; height: 44px; border-radius: 22px; border: 0; background: #FFFFFF; font-family: inherit; font-weight: 700; font-size: 1rem; color: #23213D; padding: 0 14px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.15); cursor: pointer; }
+.draw-bar .tool.on { box-shadow: 0 0 0 3px #23213D; }
+.draw-bar .tool.size span { display: block; border-radius: 50%; }
+.draw-bar .tool.done { background: #3FB56A; color: #FFFFFF; }
+.letter { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 8px 6px; text-align: center; }
+.letter canvas { width: 120px; height: 120px; }
+.letter p { margin: 0; font-size: 1.15rem; line-height: 1.55; background: #FFF6E0; border-radius: 16px; padding: 12px 16px; color: #23213D; }
+
 /* panda bamboo jump game */
 .jumpg { background: #9FD9A0; }
 #jumpCv { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
@@ -505,6 +521,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       </div>
     </div>
   </div>
+</div>
+
+<!-- ===== drawing room ===== -->
+<div class="bath drawg" id="drawg" hidden dir="rtl">
+  <canvas id="artCv" aria-label="דף ציור. מציירים עם האצבע"></canvas>
+  <div class="bath-top"><button class="bath-x" id="drawClose" aria-label="יציאה מהציור"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="draw-bar" id="drawBar"></div>
 </div>
 
 <!-- ===== panda bamboo jump game ===== -->
@@ -763,6 +786,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
 
   function catchUp() {
+    if ((Date.now() - state.lastSeen) / 3600000 >= 44) missYou = true; // away for about 2 days: a big hello
     const hours = Math.min(72, Math.max(0, (Date.now() - state.lastSeen) / 3600000));
     let left = hours;
     while (left > 0) { const st = Math.min(0.25, left); simulate(st); for (const m of mates()) simulate(st, m); left -= st; }
@@ -1008,7 +1032,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const v = Math.round(state[k]), bar = $('b-' + k);
       bar.style.width = v + '%'; bar.className = v < 25 ? 'bad' : v < 50 ? 'warn' : '';
     }
-    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg && !flyg && !jumpg && !anim.decorMode && !isPlace(world);
+    const showNav = !$('gameView').hidden && !game && !drive && !party && !fishg && !flyg && !jumpg && !drawg && !anim.decorMode && !isPlace(world);
     $('navPrev').hidden = $('navNext').hidden = !showNav;
     $('talkTools').hidden = world !== 'talk' || !!kitchen || !!bath;
     $('resetBtn').hidden = $('editBtn').hidden = $('decorBtn').hidden = $('houseBtn').hidden = world !== 'home';
@@ -1572,7 +1596,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const TALK_COLORS = ['#7ED9A0', '#B79CF0', '#FF9EC4', '#8ECDF5', '#FFD27A', '#FFA98A'];
   let world = 'home', talkColor = 0, switching = false, clinic = null;
   function goWorld(dir) {
-    if (switching || game || drive || party || fishg || flyg || jumpg) return;
+    if (switching || game || drive || party || fishg || flyg || jumpg || drawg) return;
     const i = (WORLDS.indexOf(world) + dir + WORLDS.length) % WORLDS.length;
     switching = true; $('fade').classList.add('on'); sfx.pop();
     setTimeout(() => { enterWorld(WORLDS[i]); $('fade').classList.remove('on'); setTimeout(() => (switching = false), 200); }, 190);
@@ -1621,6 +1645,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (!state || party || state.lastPlayDay === today()) return false;
     const before = stageIdx(ageDay());
     state.playDays = ageDay() + 1; state.lastPlayDay = today(); for (const m of mates()) { m.playDays = (m.playDays || 1) + 1; m.lastPlayDay = today(); } save();
+    bumpStreak(); save();
     startParty(before);
     return true;
   }
@@ -1844,6 +1869,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     } else if (kind === 'tasks') { tasksPanel(sh);
     } else if (kind === 'outfits') { outfitsPanel(sh);
     } else if (kind === 'adopt') { adoptPanel(sh);
+    } else if (kind === 'letter') { letterPanel(sh);
     } else if (kind === 'album') { albumPanel(sh);
     } else if (kind === 'seeds') { seedsPanel(sh, slot);
     } else if (kind === 'profile') {
@@ -1950,6 +1976,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       return;
     }
     if (world === 'home') {
+      if (letterDown(x, y)) return;
       if (giftReady() && Math.hypot(x - giftPos().x, y - giftPos().y) < 38) {
         const n = 10 + Math.floor(Math.random() * 11);
         state.coins += n; state.lastGift = today(); state.happy = clamp(state.happy + 5);
@@ -3328,6 +3355,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawScene(time, inBed, night0) {
     const R = room(), g = R.g, night = night0 ?? inBed, dragon = isDragonWorld(), jungle = isJungleWorld();
     if (dragon) drawCaveBase(R, time); else if (jungle) drawTreehouseBase(R, time, night); else drawRoomBase(R, time, night);
+    drawWallArt(R);
     drawDecor(time, false);
     if (dragon) drawNest(R, inBed); else if (jungle) drawHammock(R, inBed); else drawBed(R, inBed);
     // warm light (day)
@@ -3694,6 +3722,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     { id: 'beach', name: 'חוף ים', age: 3, fx: .8, fy: .34 },
     { id: 'music', name: 'חדר מוזיקה', age: 2, fx: .22, fy: .34 },
     { id: 'arcade', name: 'חדר משחקים', age: 1, fx: .52, fy: .16 },
+    { id: 'art', name: 'חדר ציור', age: 1, fx: .5, fy: .84 },
   ];
   const isPlace = w => PLACES.some(p => p.id === w);
   function goPlace(id) {
@@ -3704,6 +3733,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   $('mapBack').onclick = () => goPlace('map');
   function placeSpot(p) { return { x: p.fx * W, y: 90 + p.fy * (H - 130) }; }
   function drawPlaceIcon(c, id, x, y) {
+    if (id === 'art') { drawPaletteIcon(c, x, y); return; }
     if (id === 'garden') { c.fillStyle = '#8A5A3B'; ell(c, x, y + 8, 20, 7); c.fillStyle = '#5DB04F'; ell(c, x - 6, y - 4, 6, 12, -.5); ell(c, x + 6, y - 4, 6, 12, .5); drawFood(c, 'carrot', x + 14, y, 9); }
     else if (id === 'market') { rrect(c, x - 18, y - 2, 36, 16, 3, '#C98A57'); for (let i = 0; i < 4; i++) poly(c, [[x - 20 + i * 10, y - 18], [x - 10 + i * 10, y - 18], [x - 10 + i * 10, y - 4], [x - 20 + i * 10, y - 4]], i % 2 ? '#FFFFFF' : '#E8455A'); }
     else if (id === 'school') { rrect(c, x - 18, y - 16, 36, 26, 3, '#2F4A3A'); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, y - 6); c.lineTo(x + 8, y - 6); c.moveTo(x - 10, y); c.lineTo(x + 2, y); c.stroke(); }
@@ -4314,7 +4344,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   // Things the whole house shares (coins, room, garden, album...) always sit on the pet you play with,
   // and move over when you pick another pet.
   const HOUSE_MAX = 3, ADOPT_PRICE = 500;
-  const SHARED = ['coins', 'owned', 'decor', 'basket', 'garden', 'photos', 'outfits', 'xp', 'stats', 'stickers', 'daily', 'egg', 'holidaySeen', 'lastGift', 'house', 'muted'];
+  const SHARED = ['coins', 'owned', 'decor', 'basket', 'garden', 'photos', 'outfits', 'xp', 'stats', 'stickers', 'daily', 'egg', 'holidaySeen', 'lastGift', 'house', 'muted', 'lastLetter', 'streak', 'streakDay', 'drawings'];
   const familyOf = a => (ANIMALS[a] && ANIMALS[a].family) || 'home'; // which set of worlds the animal lives in
   const house = () => (state.house = state.house || { mates: [] });
   const mates = () => (state ? house().mates : []);
@@ -4388,7 +4418,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       claimSpot(p); const lane = i + 1;
       const w = walker(p), sp = spotOf(p), target = sp ? sp.x : p.sleeping ? w.x : wanderTarget(p, w.x, dt);
       const dx = target - w.x, walking = Math.abs(dx) > 1.5;
-      if (walking) w.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * (p.sleeping ? 140 : 65));
+      if (walking) w.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * (p.sleeping ? 140 : 65 * (w.fast || 1)));
       const inSpot = p.sleeping && !walking && !!sp, sc = growScale(p.playDays || 1) * (base / growScale(ageDay())) * (inSpot ? 1 : 1 - lane * .07), u = 46 * sc;
       const footY = inSpot ? (sp.bed ? R.bedTop + u * .35 : sp.y) : groundY() - lane * 26;
       drawAnimal(ctx, w.x, footY, {
@@ -5295,6 +5325,260 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     }
   }
 
+  // ================= friends: pets play together, a daily letter, the pet remembers you, the drawing room =================
+
+  // ---- 1. pets at home play with each other now and then (tag, a hug, or throwing a ball)
+  let hplay = null, hplayNext = 10;
+  const petU = p => 46 * growScale(p.playDays || 1);
+  const playReady = p => !p.sleeping && !p.sickBug && p.energy > 25;
+  function housePlay(dt, time) {
+    if (anim.decorMode || game || anim.ball || anim.drag || !$('sheet').hidden) { if (hplay) endPlay(false); return; }
+    const gy = groundY(), [lo, hi] = walkArea();
+    if (!hplay) {
+      hplayNext -= dt;
+      const ready = housePets().filter(playReady);
+      if (hplayNext > 0 || ready.length < 2) return;
+      hplayNext = 22 + Math.random() * 18;
+      const a = ready.splice(Math.floor(Math.random() * ready.length), 1)[0], b = pick(ready);
+      const kind = pick(['chase', 'hug', 'ball']), wa = walker(a), wb = walker(b);
+      hplay = { kind, a, b, t: 0, legs: 0, s: 0, throws: 0, hugT: 0 };
+      for (const w of [wa, wb]) { w.wait = 99; w.fast = 1.5; }
+      if (kind === 'chase') { wa.fast = 2.2; wb.fast = 2.6; wa.tx = Math.abs(wa.x - lo) > Math.abs(wa.x - hi) ? lo : hi; }
+      if (kind === 'ball') { const left = wa.x < wb.x; wa.tx = left ? lo + 20 : hi - 20; wb.tx = left ? hi - 20 : lo + 20; }
+      if (kind === 'hug') { const mid = Math.max(lo + 30, Math.min(hi - 30, (wa.x + wb.x) / 2)), sg = wa.x < wb.x ? 1 : -1; hplay.mid = mid; wa.tx = mid - sg * petU(a) * .75; wb.tx = mid + sg * petU(b) * .75; }
+      if (a === state || b === state) say(kind === 'chase' ? 'בוא נשחק תופסת!' : kind === 'hug' ? 'בוא לחיבוק!' : 'תתפוס!', 1800);
+      return;
+    }
+    const P = hplay, wa = walker(P.a), wb = walker(P.b);
+    if (!playReady(P.a) || !playReady(P.b) || !housePets().includes(P.a) || !housePets().includes(P.b)) { endPlay(false); return; }
+    P.t += dt;
+    if (P.kind === 'chase') {
+      if (Math.abs(wa.x - wa.tx) < 3) { P.legs++; wa.tx = wa.tx === lo ? hi : lo; }
+      const dir = Math.sign(wa.tx - wa.x) || 1;
+      wb.tx = Math.max(lo, Math.min(hi, wa.x - dir * petU(P.a) * 1.1));
+      if (P.legs >= 3 || P.t > 12) {
+        burst(wa.x, gy - petU(P.a) * 1.6, 'spark', 14); sfx.pop();
+        if (P.b === state || P.a === state) say(P.b === state ? 'תפסתי אותך!' : 'אוף, תפסו אותי!', 1800);
+        endPlay(true);
+      }
+    } else if (P.kind === 'hug') {
+      if (Math.abs(wa.x - wa.tx) < 3 && Math.abs(wb.x - wb.tx) < 3) {
+        if (!P.hugT) { burst(P.mid, gy - Math.max(petU(P.a), petU(P.b)) * 2, 'heart', 12); sfx.pop(); }
+        P.hugT += dt;
+        if (Math.random() < .1) burst(P.mid, gy - petU(P.a) * 2.2, 'heart', 1);
+        if (P.hugT > 2) endPlay(true);
+      } else if (P.t > 10) endPlay(false);
+    } else if (P.kind === 'ball') {
+      if (Math.abs(wa.x - wa.tx) < 3 && Math.abs(wb.x - wb.tx) < 3) {
+        P.s += dt / 1.1;
+        if (P.s >= 1) { P.s = 0; P.throws++; sfx.pop(); if (P.throws >= 5) { endPlay(true); return; } }
+        const from = P.throws % 2 ? wb : wa, to = P.throws % 2 ? wa : wb, s = P.s;
+        const x = from.x + (to.x - from.x) * s, y = gy - petU(P.a) * 1.3 - Math.sin(Math.PI * s) * 90;
+        ctx.fillStyle = 'rgba(0,0,0,.12)'; ell(ctx, x, gy, 9, 3);
+        ctx.fillStyle = '#E8455A'; circ(ctx, x, y, 9); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x - 9, y - 2, 18, 4); circ(ctx, x, y, 3);
+      } else if (P.t > 10) endPlay(false);
+    }
+  }
+  function endPlay(good) {
+    const P = hplay; hplay = null; if (!P) return;
+    for (const p of [P.a, P.b]) { const w = walker(p); w.wait = 1 + Math.random() * 2; w.fast = 1; w.tx = w.x; if (good) { p.happy = clamp(p.happy + 6); p.energy = clamp(p.energy - 3); } }
+    if (good) update();
+  }
+
+  // ---- 2. a letter from a friend in another family, once a day (with a few coins inside)
+  const letterReady = () => state && state.lastLetter !== today() && !party;
+  const letterPos = () => ({ x: W * .66, y: room().wallY * .62 });
+  function drawLetter(time) {
+    if (!letterReady() || anim.decorMode) return;
+    const p = letterPos(), sw = Math.sin(time * 2.5) * .08;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(sw);
+    ctx.fillStyle = '#6B4A35'; circ(ctx, 0, -20, 3);
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(-19, -11, 42, 30);
+    rrect(ctx, -21, -14, 42, 30, 3, '#FFFFFF');
+    ctx.strokeStyle = '#D9C8B0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-21, -14); ctx.lineTo(0, 3); ctx.lineTo(21, -14); ctx.stroke();
+    ctx.fillStyle = '#E8455A'; circ(ctx, -3, 2, 4); circ(ctx, 3, 2, 4); poly(ctx, [[-7, 3], [7, 3], [0, 10]], '#E8455A');
+    ctx.restore();
+    if ($('sheet').hidden) hintRing(ctx, p.x, p.y, 34, time);
+  }
+  function letterDown(x, y) {
+    if (!letterReady() || anim.decorMode) return false;
+    const p = letterPos(); if (Math.hypot(x - p.x, y - p.y) > 36) return false;
+    menuGuardUntil = performance.now() + 600; openSheet('letter'); return true;
+  }
+  function letterPanel(sh) {
+    sh.append(sheetHead('מכתב מחבר 💌'));
+    const ids = Object.keys(ANIMALS).filter(id => familyOf(id) !== familyOf(state.animal) && !ANIMALS[id].hidden);
+    const id = pick(ids), A = ANIMALS[id], col = pick(A.colors), n = 20 + Math.floor(Math.random() * 21), me = state.name;
+    const lines = [
+      `שלום ${me}! אני ${A.name} ה${A.label}. שמעתי שאתה חבר ממש טוב, אז שלחתי לך מתנה!`,
+      `היי ${me}! כאן ${A.name}. היום שיחקתי המון, וחשבתי עליך 😊`,
+      `${A.name} כאן! אצלנו יש ${A.foodName} טעים. שלחתי לך מטבעות, שגם אתה תקנה משהו טעים!`,
+      `${me}, מתי תבוא לבקר? אני מחכה לך! חיבוק גדול, ${A.name} ה${A.label}`,
+    ];
+    const box = document.createElement('div'); box.className = 'letter';
+    const c = document.createElement('canvas'); c.width = 240; c.height = 240; const cx = c.getContext('2d'); cx.scale(2, 2);
+    drawAnimal(cx, 60, 116, { animal: id, color: col, scale: .7, stage: 1, time: 0, mood: 95, clean: 100, happy: 95, wear: {}, breath: 0, bob: 0 });
+    const p = document.createElement('p'); p.textContent = pick(lines);
+    const gift = document.createElement('div'); gift.className = 'fish-coins'; const coin = document.createElement('span'); coin.className = 'coin';
+    gift.append(coin, document.createTextNode(`+${n} מטבעות`));
+    const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = 'תודה!';
+    ok.onclick = () => { closeSheet(); say(pick(['איזה כיף לקבל מכתב!', `${A.name} חבר ממש טוב!`, 'אני אכתוב לו בחזרה!']), 2400); };
+    box.append(c, p, gift, ok); sh.append(box);
+    const lp = letterPos(); state.coins += n; state.lastLetter = today(); state.happy = clamp(state.happy + 5);
+    sfx.tada(); burst(lp.x, lp.y, 'heart', 10); update();
+  }
+
+  // ---- 3. the pet remembers you: a big hello after a few days away, and a crown after 5 days in a row
+  var missYou = false;
+  const BEST_FRIENDS = 5;
+  function missYouTick() {
+    if (!missYou || !state || party || world !== 'home' || state.sleeping || $('gameView').hidden) return;
+    missYou = false;
+    const w = walker(state); w.tx = W * .5; w.fast = 2.4; w.wait = 4; setTimeout(() => { w.fast = 1; }, 2500);
+    say(pick(['התגעגעתי אליך כל כך! 💕', 'איפה היית? חיכיתי לך!', 'יש! חזרת! אני הכי שמח בעולם!']), 3800);
+    animalCall(); sfx.tada(); burst(anim.petX ?? W / 2, groundY() - 90, 'heart', 18); state.happy = clamp(state.happy + 15); update();
+  }
+  function bumpStreak() {
+    const y = new Date(Date.now() - 864e5).toDateString();
+    state.streak = state.streakDay === y ? (state.streak || 1) + 1 : 1; state.streakDay = today();
+    if (state.streak === BEST_FRIENDS) setTimeout(() => { toast(`${BEST_FRIENDS} ימים ברצף! עכשיו אתם חברים הכי טובים 👑`); sfx.tada(); }, 9000);
+  }
+  function drawBestCrown(x, y, time) {
+    const b = Math.sin(time * 3) * 3;
+    ctx.save(); ctx.translate(x, y + b);
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; circ(ctx, 0, 0, 17);
+    poly(ctx, [[-11, 6], [-12, -7], [-6, -1], [0, -10], [6, -1], [12, -7], [11, 6]], '#F5C030');
+    ctx.fillStyle = '#E8455A'; circ(ctx, 0, 1, 2.5); ctx.fillStyle = '#4C9FE6'; circ(ctx, -6, 3, 2); circ(ctx, 6, 3, 2);
+    ctx.restore();
+    if (Math.random() < .03) burst(x + (Math.random() - .5) * 20, y, 'spark', 1);
+  }
+
+  // ---- 4. the drawing room: draw with your finger; the pet loves it and hangs it on the wall at home
+  const artCv = $('artCv'), artCtx = artCv.getContext('2d');
+  var drawg = null;
+  const ART_COLORS = ['#23213D', '#E8455A', '#F28C38', '#F5C030', '#3FB56A', '#4C9FE6', '#9B6BE0', '#FF8FB1', '#8A5A3B', '#FFFFFF'];
+  const PAPER_W = 600, PAPER_H = 450;
+  function artEasel() { const w = Math.min(210, W * .44), h = w * .75; return { x: Math.min(W - w / 2 - 16, W * .66), y: H * .36, w, h }; }
+  const artImgs = new Map();
+  function artImg(src) { let im = artImgs.get(src); if (!im) { im = new Image(); im.src = src; artImgs.set(src, im); } return im.complete && im.naturalWidth ? im : null; }
+  function drawFramed(c, src, x, y, w, h, frame) {
+    c.fillStyle = '#6B4A35'; circ(c, x, y - h / 2 - 12, 2.5);
+    c.strokeStyle = '#6B4A35'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - w * .3, y - h / 2 - 6); c.lineTo(x, y - h / 2 - 12); c.lineTo(x + w * .3, y - h / 2 - 6); c.stroke();
+    rrect(c, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 4, frame);
+    c.fillStyle = '#FFFFFF'; c.fillRect(x - w / 2, y - h / 2, w, h);
+    const im = artImg(src); if (im) c.drawImage(im, x - w / 2, y - h / 2, w, h);
+  }
+  function drawWallArt(R) {
+    const list = state.drawings || []; if (!list.length) return;
+    const w = Math.min(76, W * .17), h = w * .75, frame = isDragonWorld() ? '#C9A040' : isJungleWorld() ? '#7A5230' : '#B5784A';
+    [[.3, .4], [.84, .4]].forEach(([fx, fy], i) => { if (list[i]) drawFramed(ctx, list[i], W * fx, R.wallY * fy, w, h, frame); });
+  }
+  function drawPaletteIcon(c, x, y) {
+    c.fillStyle = '#E9C48A'; ell(c, x, y + 2, 20, 15, -.2); c.fillStyle = '#FFFFFF'; circ(c, x + 8, y + 7, 4);
+    ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A'].forEach((col, i) => { c.fillStyle = col; circ(c, x - 10 + i * 6, y - 4 + (i % 2) * 5, 3.5); });
+    c.save(); c.translate(x + 10, y - 10); c.rotate(.7); c.fillStyle = '#8A5A3B'; c.fillRect(-2, -14, 4, 18); c.fillStyle = '#E8455A'; ell(c, 0, 6, 3, 5); c.restore();
+  }
+  function drawArtRoom(time) {
+    const fy = H * .78;
+    ctx.fillStyle = '#FFF4DC'; ctx.fillRect(0, 0, W, fy);
+    ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0', '#FF8FB1'].forEach((col, i) => { ctx.globalAlpha = .18; ctx.fillStyle = col; for (let j = 0; j < 2; j++) { const x = hash(i * 3 + j + 700) * W, y = hash(i * 3 + j + 720) * fy * .9; circ(ctx, x, y, 14 + hash(i + j + 740) * 16); circ(ctx, x + 18, y + 10, 6); } });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#D9A86C'; ctx.fillRect(0, fy, W, H - fy);
+    ctx.strokeStyle = '#C4925A'; ctx.lineWidth = 2; for (let y = fy + 20; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.fillStyle = '#B8834E'; ctx.fillRect(0, fy - 6, W, 8);
+    // older drawings hung on the wall
+    const list = state.drawings || [], fw = Math.min(64, W * .15), fh = fw * .75;
+    list.slice(0, 2).forEach((src, i) => drawFramed(ctx, src, W * (.12 + i * .2), H * .16, fw, fh, '#B5784A'));
+    // the easel with a fresh sheet of paper
+    const E = artEasel();
+    ctx.strokeStyle = '#8A5A3B'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(E.x - E.w * .35, fy + 8); ctx.lineTo(E.x - E.w * .12, E.y - E.h / 2 - 16); ctx.moveTo(E.x + E.w * .35, fy + 8); ctx.lineTo(E.x + E.w * .12, E.y - E.h / 2 - 16); ctx.moveTo(E.x, E.y); ctx.lineTo(E.x, fy - 6); ctx.stroke();
+    rrect(ctx, E.x - E.w / 2 - 8, E.y + E.h / 2, E.w + 16, 10, 4, '#7A4C30');
+    rrect(ctx, E.x - E.w / 2, E.y - E.h / 2, E.w, E.h, 4, '#FFFFFF');
+    ctx.strokeStyle = '#E9DCC8'; ctx.lineWidth = 2; ctx.strokeRect(E.x - E.w / 2, E.y - E.h / 2, E.w, E.h);
+    // a pencil on the paper inviting you to draw
+    ctx.save(); ctx.translate(E.x + Math.sin(time * 2) * E.w * .15, E.y + Math.cos(time * 3) * E.h * .1); ctx.rotate(.7);
+    ctx.fillStyle = '#F5C030'; ctx.fillRect(-5, -26, 10, 30); poly(ctx, [[-5, 4], [5, 4], [0, 14]], '#F2D2A8'); ctx.fillStyle = '#23213D'; circ(ctx, 0, 12, 2); ctx.fillStyle = '#FF8FB1'; ctx.fillRect(-5, -32, 10, 6);
+    ctx.restore();
+    // paint pots
+    ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A'].forEach((col, i) => { const x = E.x - E.w * .4 + i * 26, y = fy + 30; rrect(ctx, x - 10, y - 14, 20, 18, 4, '#FFFFFF'); ctx.fillStyle = col; ell(ctx, x, y - 14, 10, 4); });
+    if ($('sheet').hidden) hintRing(ctx, E.x, E.y, Math.max(E.w, E.h) * .6, time);
+  }
+  function artDown(x, y) {
+    const E = artEasel();
+    if (Math.abs(x - E.x) < E.w / 2 + 12 && Math.abs(y - E.y) < E.h / 2 + 12) { openDraw(); return true; }
+    return false;
+  }
+  function openDraw() {
+    audio(); closeSheet();
+    const paper = document.createElement('canvas'); paper.width = PAPER_W; paper.height = PAPER_H;
+    const p = paper.getContext('2d'); p.fillStyle = '#FFFFFF'; p.fillRect(0, 0, PAPER_W, PAPER_H); p.lineCap = 'round'; p.lineJoin = 'round';
+    drawg = { paper, p, color: '#E8455A', size: 12, strokes: 0, last: null };
+    $('drawg').hidden = false; document.body.style.overflow = 'hidden';
+    buildDrawBar(); artLayout(); update();
+  }
+  function closeDraw() { $('drawg').hidden = true; drawg = null; document.body.style.overflow = ''; update(); }
+  function artLayout() {
+    if (!drawg) return;
+    const dpr = window.devicePixelRatio || 1, cw = artCv.clientWidth, ch = artCv.clientHeight;
+    artCv.width = Math.round(cw * dpr); artCv.height = Math.round(ch * dpr); artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bar = $('drawBar').getBoundingClientRect().height || 110, top = 72, availW = cw - 24, availH = Math.max(80, ch - top - bar - 20);
+    const k = Math.min(availW / PAPER_W, availH / PAPER_H);
+    drawg.rect = { x: (cw - PAPER_W * k) / 2, y: top + (availH - PAPER_H * k) / 2, k };
+    artBlit();
+  }
+  function artBlit() {
+    const D = drawg, c = artCtx, R = D.rect, cw = artCv.clientWidth, ch = artCv.clientHeight;
+    c.fillStyle = '#F3DFBC'; c.fillRect(0, 0, cw, ch);
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(R.x + 5, R.y + 7, PAPER_W * R.k, PAPER_H * R.k);
+    c.drawImage(D.paper, R.x, R.y, PAPER_W * R.k, PAPER_H * R.k);
+  }
+  function buildDrawBar() {
+    const bar = $('drawBar'); bar.innerHTML = '';
+    const row1 = document.createElement('div'), row2 = document.createElement('div'); row1.className = row2.className = 'draw-row';
+    for (const col of ART_COLORS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dot' + (col === drawg.color ? ' on' : '') + (col === '#FFFFFF' ? ' eraser' : '');
+      b.style.background = col; b.setAttribute('aria-label', col === '#FFFFFF' ? 'מחק' : 'צבע');
+      b.onclick = () => { drawg.color = col; buildDrawBar(); sfx.pop(); }; row1.append(b);
+    }
+    for (const [s, r, name] of [[6, 4, 'מכחול דק'], [12, 7, 'מכחול בינוני'], [26, 12, 'מכחול עבה']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tool size' + (drawg.size === s ? ' on' : ''); b.setAttribute('aria-label', name);
+      const d = document.createElement('span'); d.style.width = d.style.height = r * 2 + 'px'; d.style.background = drawg.color === '#FFFFFF' ? '#9AA3B5' : drawg.color; b.append(d);
+      b.onclick = () => { drawg.size = s; buildDrawBar(); sfx.pop(); }; row2.append(b);
+    }
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'tool'; clr.textContent = '🗑️ דף חדש';
+    clr.onclick = () => { const p = drawg.p; p.fillStyle = '#FFFFFF'; p.fillRect(0, 0, PAPER_W, PAPER_H); drawg.strokes = 0; artBlit(); sfx.pop(); };
+    const done = document.createElement('button'); done.type = 'button'; done.className = 'tool done'; done.textContent = '✔️ סיימתי';
+    done.onclick = finishDraw;
+    row2.append(clr, done); bar.append(row1, row2);
+  }
+  function artPoint(e) { const r = artCv.getBoundingClientRect(), R = drawg.rect; return { x: (e.clientX - r.left - R.x) / R.k, y: (e.clientY - r.top - R.y) / R.k }; }
+  artCv.addEventListener('pointerdown', e => {
+    if (!drawg) return; e.preventDefault(); try { artCv.setPointerCapture(e.pointerId); } catch (er) {}
+    const pt = artPoint(e), p = drawg.p; drawg.last = pt; drawg.strokes++;
+    p.fillStyle = drawg.color; p.beginPath(); p.arc(pt.x, pt.y, drawg.size / 2, 0, 7); p.fill(); artBlit();
+  });
+  artCv.addEventListener('pointermove', e => {
+    if (!drawg || !drawg.last) return;
+    const pt = artPoint(e), p = drawg.p;
+    p.strokeStyle = drawg.color; p.lineWidth = drawg.size; p.beginPath(); p.moveTo(drawg.last.x, drawg.last.y); p.lineTo(pt.x, pt.y); p.stroke();
+    drawg.last = pt; artBlit();
+  });
+  for (const ev of ['pointerup', 'pointercancel']) artCv.addEventListener(ev, () => { if (drawg) drawg.last = null; });
+  window.addEventListener('resize', () => { if (drawg) artLayout(); });
+  $('drawClose').onclick = closeDraw;
+  function finishDraw() {
+    if (!drawg) return;
+    if (!drawg.strokes) { closeDraw(); return; }
+    const t = document.createElement('canvas'); t.width = 240; t.height = 180; t.getContext('2d').drawImage(drawg.paper, 0, 0, 240, 180);
+    state.drawings = [t.toDataURL('image/jpeg', .7), ...(state.drawings || [])].slice(0, 4);
+    state.coins += 5; state.happy = clamp(state.happy + 8); track('drawing');
+    closeDraw();
+    const sp = anim.spot || { x: W * .26, y: H * .84, sc: 1 };
+    burst(sp.x, sp.y - 46 * sp.sc * 2.6, 'spark', 22); sfx.tada(); animalCall();
+    say(pick(['וואו! איזה ציור יפה! אני תולה אותו בבית!', 'אני הכי אוהב את הצבעים! זה הולך לקיר בבית!', 'יצירת אמנות! תלינו אותה בבית 🖼️']), 4000);
+  }
+
   // ================= levels =================
   const XP_PER_ACTION = 5;
   const levelOf = xp => Math.floor(Math.sqrt((xp || 0) / 60)) + 1;
@@ -5316,6 +5600,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (world === 'beach') return beachDown(x, y);
     if (world === 'music') return musicDown(x, y);
     if (world === 'arcade') return arcadeDown(x, y);
+    if (world === 'art') return artDown(x, y);
     return false;
   }
 
@@ -5502,10 +5787,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         const target = state.sleeping ? (hs ? hs.x : anim.petX ?? R.home) : (anim.ballTarget ?? wanderTarget(state, anim.petX ?? R.home, dt));
         if (anim.petX == null || anim.petX > W || anim.petX < 0) anim.petX = target;
         const dxw = target - anim.petX; walking = Math.abs(dxw) > 1.5 && !anim.drag && anim.fallY == null;
-        if (walking) anim.petX += Math.sign(dxw) * Math.min(Math.abs(dxw), dt * (state.sleeping || anim.ballTarget != null ? 160 : 70));
+        if (walking) anim.petX += Math.sign(dxw) * Math.min(Math.abs(dxw), dt * (state.sleeping || anim.ballTarget != null ? 160 : 70 * (walker(state).fast || 1)));
         inBed = state.sleeping && !walking; PX = anim.petX; walker(state).x = PX;
         allAsleep = housePets().every(p => p.sleeping); const bedWho = spotOwner('bed');
-        drawScene(time, !!bedWho && (bedWho !== state || inBed), inBed && allAsleep); drawHolidayHome(time); drawEgg(time); drawMates(dt, time, base); anim.ballTarget = ballUpdate(dt, groundY());
+        drawScene(time, !!bedWho && (bedWho !== state || inBed), inBed && allAsleep); drawHolidayHome(time); drawEgg(time); drawMates(dt, time, base); anim.ballTarget = ballUpdate(dt, groundY()); drawLetter(time); housePlay(dt, time);
         homeSpot = inBed ? hs : null;
         footY = homeSpot ? (homeSpot.bed ? R.bedTop + 46 * sc * .35 : homeSpot.y) : groundY();
       } else if (world === 'talk') { drawTalkWorld(time); sc = base * 1.7; footY = H * .74; }
@@ -5519,6 +5804,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       else if (world === 'beach') { drawBeach(time, dt); sc = base * 1.1; PX = beach.px; footY = beach.py; }
       else if (world === 'music') { drawMusic(time); sc = base * 1.05; PX = W * .5; footY = H * .56; }
       else if (world === 'arcade') { drawArcade(time); const AS = arcadePetSpot(); sc = base; PX = AS.x ?? W / 2; footY = AS.y ?? H * .86; hidePet = !AS.show; }
+      else if (world === 'art') { drawArtRoom(time); sc = base * 1.1; PX = W * .22; footY = H * .86; }
       const TR = trickFx(t);
       // ---- picked up with the mouse/finger, or falling back down
       const floorY = footY, D = anim.drag;
@@ -5563,6 +5849,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (dizzy) { const hy = footY - u * 2.35; for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; star(ctx, PX + Math.cos(a) * u * .75, hy + Math.sin(a) * u * .18, 5, '#FFD166'); } }
       if (inBed && homeSpot && homeSpot.bed) drawBlanket(R, u);
       if (inBed && allAsleep) drawNight(R);
+      if (world === 'home' && !inBed && !anim.decorMode && (state.streak || 0) >= BEST_FRIENDS) drawBestCrown(Math.max(20, PX - u * 1.15), footY - u * 2.9, time);
       if (world === 'home' && mates().length && !anim.decorMode) { if (!inBed) drawActiveMark(PX, footY - u * 3.3, time); needSign(state, PX + u * 1.1, footY - u * 2.9, time); }
       if (world === 'clinic' && clinic) drawClinicFront(time, dt, PX, footY, sc);
       if (world === 'market') drawMarketFront(time);
@@ -5590,7 +5877,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   setInterval(() => {
     if (!state || $('gameView').hidden) return;
     simulate(1 / 3600); for (const m of mates()) simulate(1 / 3600, m); gardenTick();
-    checkBirthday(false);
+    checkBirthday(false); missYouTick();
     secs++;
     if (secs % 25 === 0 && !state.sleeping && !game) {
       const s = state;

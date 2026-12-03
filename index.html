@@ -604,6 +604,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
               stages: ['נחשון קטן', 'נחש צעיר', 'נחש בוגר'], sound: 'ססססס!', base: 560 },
     panda:   { label: 'פנדה', name: 'במבו', colors: ['#FFFFFF', '#C8642E', '#F7B6CF'], food: 'bamboo', foodName: 'במבוק', family: 'jungle', synth: 'cat',
               stages: ['פנדה קטנטן', 'פנדה צעיר', 'פנדה בוגר'], sound: 'מממה!', base: 380 },
+    monkey:  { label: 'קוף', name: 'צ\'יקו', colors: ['#9A6440', '#D9A040', '#8A8A96'], food: 'bananas', foodName: 'אשכול בננות', family: 'jungle',
+              stages: ['קופיף קטן', 'קוף צעיר', 'קוף בוגר'], sound: 'אוּ אוּ אָה!', base: 520 },
+    elephant: { label: 'פיל', name: 'פילון', colors: ['#9AA3B5', '#F2A7C3', '#8EC5E8'], food: 'peanuts', foodName: 'בוטנים', family: 'jungle', synth: 'dragon',
+              stages: ['פילון קטן', 'פיל צעיר', 'פיל בוגר'], sound: 'טרוּט!', base: 200 },
+    croc:    { label: 'תנין', name: 'קרוקי', colors: ['#5DAA5A', '#A8C64A', '#8E6CC8'], food: 'rawfish', foodName: 'דג', family: 'jungle', synth: 'dragon',
+              stages: ['תנינון קטן', 'תנין צעיר', 'תנין בוגר'], sound: 'סנאפ!', base: 230 },
+    sloth:   { label: 'עצלן', name: 'לולו', colors: ['#B8977A', '#A9A29A', '#E8B4C8'], food: 'leafy', foodName: 'עלים', family: 'jungle', synth: 'cat',
+              stages: ['עצלנון קטן', 'עצלן צעיר', 'עצלן בוגר'], sound: 'אהההם...', base: 330 },
+    tiger:   { label: 'נמר', name: 'פסים', colors: ['#F28C28', '#F4F1EA', '#9B6BE0'], food: 'meat', foodName: 'בשר', family: 'jungle', synth: 'dragon',
+              stages: ['גור נמרים', 'נמר צעיר', 'נמר בוגר'], sound: 'רררר!', base: 300 },
   };
   const TREATS = [
     { id: 'cookie',   name: 'עוגייה', price: 3,  hunger: 12, happy: 10 },
@@ -1139,7 +1149,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     else if (o.animal === 'phoenix') F = drawPhoenix(c, u, t, o, col, dark, light, hs);
     else if (o.animal === 'serpent') F = drawSerpent(c, u, t, o, col, dark, light, hs);
     else if (o.animal === 'panda') { F = drawPanda(c, u, t, o, col, dark, light, hs); if (F.chew) o = { ...o, eating: true }; }
+    else if (o.animal === 'monkey') F = drawMonkey(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'elephant') F = drawElephant(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'croc') F = drawCroc(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'sloth') F = drawSloth(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'tiger') F = drawTiger(c, u, t, o, col, dark, light, hs);
     else F = drawMammal(c, u, t, o, col, dark, light, hs);
+    if (F.sing) o = { ...o, singing: true }; if (F.doze) o = { ...o, blink: true };
     drawFace(c, F, o);
     drawDirt(c, F, o, u, t);
     drawWear(c, F, o, G);
@@ -4945,6 +4961,186 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ctx.fillStyle = '#8A8F7A'; ctx.beginPath(); ctx.ellipse(C.trayX, C.trayTop - 6, 14, 12, 0, Math.PI, 0); ctx.fill();
     jLeaf(ctx, C.trayX, C.trayTop - 16, 16, -1.2, '#5DAF4A'); ctx.fillStyle = '#B8863E'; ctx.save(); ctx.translate(C.trayX + 4, C.trayTop - 16); ctx.rotate(.5); ctx.fillRect(-2, -16, 4, 18); ctx.restore();
   }
+
+  // ---- more jungle animals: monkey, elephant, crocodile, sloth, tiger. Same body shape as the cat (so clothes fit).
+  // Each has a little idle trick now and then (F.sing opens the mouth happily, F.doze closes the eyes).
+  const jIdle = o => !o.sleeping && !o.eating && !o.talking && !o.singing && !o.lifted && !o.sick && !o.listening && (o.mood ?? 80) > 45;
+
+  function drawMonkey(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, face = '#F2D2A8', curl = Math.sin(t * 1.8) * .12;
+    const dance = jIdle(o) && t % 14 < 2.5;
+    c.lineCap = 'round';
+    // long curly tail
+    c.strokeStyle = col; c.lineWidth = u * .12;
+    c.beginPath(); c.moveTo(u * .5, -u * .3); c.bezierCurveTo(u * 1.3, -u * .2, u * (1.3 + curl), -u * 1.2, u * (1.0 + curl), -u * 1.28); c.stroke();
+    c.beginPath(); c.arc(u * (1.0 + curl), -u * 1.14, u * .14, Math.PI * 1.5, Math.PI * 3.1); c.stroke();
+    // body + light tummy + feet
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .66, u * .7);
+    c.fillStyle = face; ell(c, 0, -u * .6, u * .38, u * .44);
+    ell(c, -u * .36, -u * .07, u * .22, u * .12); ell(c, u * .36, -u * .07, u * .22, u * .12);
+    // long arms (up and waving when it dances)
+    for (const k of [-1, 1]) {
+      c.save(); c.translate(k * u * .55, -u * 1.0); c.rotate(dance ? -k * (2.6 + Math.sin(t * 10 + k) * .3) : -k * .35);
+      c.fillStyle = col; ell(c, 0, u * .3, u * .13, u * .36); c.fillStyle = face; circ(c, 0, u * .62, u * .12); c.restore();
+    }
+    // big round ears
+    for (const k of [-1, 1]) { c.fillStyle = col; circ(c, k * hr * 1.0, hy, hr * .34); c.fillStyle = face; circ(c, k * hr * 1.0, hy, hr * .2); }
+    // head, hair tuft, face mask
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.0, hr * .92);
+    for (let i = -1; i <= 1; i++) poly(c, [[i * hr * .18 - hr * .1, hy - hr * .84], [i * hr * .22, hy - hr * 1.12 + Math.abs(i) * hr * .08], [i * hr * .18 + hr * .1, hy - hr * .84]], col);
+    c.fillStyle = face; ell(c, -hr * .3, hy - hr * .06, hr * .34, hr * .4); ell(c, hr * .3, hy - hr * .06, hr * .34, hr * .4); ell(c, 0, hy + hr * .38, hr * .56, hr * .36);
+    c.fillStyle = '#6E4A30'; circ(c, -hr * .07, hy + hr * .24, hr * .035); circ(c, hr * .07, hy + hr * .24, hr * .035);
+    return { a: 'monkey', hr, hy, ex: hr * .32, ey: hy - hr * .05, my: hy + hr * .47, top: hy - hr * .9, neck: hy + hr * .9, col, dark, sing: dance };
+  }
+
+  function drawElephant(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, ear = Math.sin(t * 2.2) * .12, inner = mix(o.color, '#FF9FBF', .45);
+    const spray = jIdle(o) && t % 15 < 2.2;
+    c.lineCap = 'round';
+    // little tail with a tuft
+    c.strokeStyle = dark; c.lineWidth = u * .06; c.beginPath(); c.moveTo(u * .55, -u * .5); c.quadraticCurveTo(u * .85, -u * .45, u * .82, -u * .22); c.stroke();
+    c.fillStyle = dark; ell(c, u * .82, -u * .17, u * .06, u * .09);
+    // body and stumpy legs with toenails
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .74, u * .7);
+    c.fillStyle = light; c.globalAlpha = .45; ell(c, 0, -u * .6, u * .42, u * .44); c.globalAlpha = 1;
+    c.fillStyle = shade(o.color, -12); ell(c, -u * .36, -u * .1, u * .27, u * .17); ell(c, u * .36, -u * .1, u * .27, u * .17);
+    c.fillStyle = '#FFFFFF'; for (const k of [-1, 1]) for (const dx of [-.1, 0, .1]) circ(c, k * u * .36 + dx * u, -u * .03, u * .035);
+    // big flapping ears
+    for (const k of [-1, 1]) {
+      c.save(); c.translate(k * hr * .7, hy - hr * .1); c.rotate(k * ear);
+      c.fillStyle = col; ell(c, k * hr * .45, hr * .1, hr * .62, hr * .75); c.fillStyle = inner; ell(c, k * hr * .45, hr * .12, hr * .42, hr * .55);
+      c.restore();
+    }
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.0, hr * .92);
+    // trunk: curls to the side, or lifts up to spray water
+    let tip;
+    const trunk = () => { c.beginPath(); c.moveTo(0, hy + hr * .05);
+      if (spray) { c.quadraticCurveTo(hr * .1, hy + hr * .6, hr * .58, hy + hr * .4); c.quadraticCurveTo(hr * .95, hy + hr * .2, hr * 1.0, hy - hr * .35); tip = [hr * 1.0, hy - hr * .44]; }
+      else { const s = Math.sin(t * 1.6) * hr * .05; c.quadraticCurveTo(hr * .02, hy + hr * .62, hr * .4 + s, hy + hr * .68); c.quadraticCurveTo(hr * .75 + s, hy + hr * .7, hr * .74 + s, hy + hr * .42); tip = [hr * .74 + s, hy + hr * .36]; } };
+    c.strokeStyle = shade(o.color, -28); c.lineWidth = hr * .34; trunk(); c.stroke();
+    c.strokeStyle = col; c.lineWidth = hr * .26; trunk(); c.stroke();
+    c.strokeStyle = shade(o.color, -25); c.lineWidth = Math.max(1, hr * .04);
+    for (const f of [.3, .42]) { c.beginPath(); c.moveTo(-hr * .1, hy + hr * f); c.lineTo(hr * .1, hy + hr * (f + .03)); c.stroke(); }
+    c.fillStyle = shade(o.color, -30); circ(c, tip[0], tip[1], hr * .06);
+    if (spray) { c.fillStyle = 'rgba(120,200,255,.85)'; for (let i = 0; i < 7; i++) { const p = (t * 2 + i / 7) % 1; circ(c, tip[0] + Math.sin(i * 2.1) * hr * .4 * p, tip[1] - p * hr * 1.1, hr * .06 * (1 - p * .5)); } }
+    return { a: 'elephant', hr, hy, ex: hr * .38, ey: hy - hr * .12, my: hy + hr * .84, top: hy - hr * .9, neck: hy + hr * .9, col, dark, sing: spray };
+  }
+
+  function drawCroc(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .5, belly = mix(o.color, '#F6E9A8', .62), sw = Math.sin(t * 2) * .12, snout = shade(o.color, 10);
+    const yawn = jIdle(o) && t % 13 < 2.2;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // thick bumpy tail
+    c.fillStyle = col; c.beginPath(); c.moveTo(u * .35, -u * .2); c.quadraticCurveTo(u * 1.3, -u * (.12 + sw), u * 1.6, -u * (.4 + sw)); c.quadraticCurveTo(u * 1.15, -u * .55, u * .4, -u * .8); c.closePath(); c.fill();
+    for (let i = 0; i < 4; i++) { const x = u * (.7 + i * .2), y = -u * (.5 + i * .02 + sw * i * .35); poly(c, [[x - u * .06, y], [x, y - u * .12], [x + u * .06, y]], dark); }
+    // body, striped belly, back bumps, feet with claws, short arms
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .72, u * .7);
+    c.fillStyle = belly; ell(c, 0, -u * .6, u * .42, u * .46);
+    c.strokeStyle = shade(o.color, -10); c.globalAlpha = .35; c.lineWidth = Math.max(1, u * .04);
+    for (let i = 0; i < 4; i++) { const yy = -u * (.95 - i * .15); c.beginPath(); c.moveTo(-u * .32, yy); c.lineTo(u * .32, yy); c.stroke(); }
+    c.globalAlpha = 1;
+    c.fillStyle = dark; for (const k of [-1, 1]) for (let i = 0; i < 3; i++) ell(c, k * u * (.5 + i * .06), -u * (1.15 - i * .2), u * .07, u * .05);
+    c.fillStyle = shade(o.color, -15); ell(c, -u * .38, -u * .08, u * .27, u * .14); ell(c, u * .38, -u * .08, u * .27, u * .14);
+    c.fillStyle = '#FFF6E0'; for (const k of [-1, 1]) for (const dx of [-.12, 0, .12]) circ(c, k * u * .38 + dx * u, -u * .01, u * .035);
+    c.fillStyle = col; for (const k of [-1, 1]) ell(c, k * u * .55, -u * .9, u * .11, u * .2, k * .6);
+    // head: eye bumps on top, a wide snout with a toothy smile
+    c.fillStyle = col; circ(c, -hr * .42, hy - hr * .58, hr * .3); circ(c, hr * .42, hy - hr * .58, hr * .3);
+    ell(c, 0, hy, hr * 1.1, hr * .78);
+    c.fillStyle = snout; ell(c, 0, hy + hr * .42, hr * .88, hr * .42);
+    c.fillStyle = dark; ell(c, -hr * .2, hy + hr * .2, hr * .06, hr * .04); ell(c, hr * .2, hy + hr * .2, hr * .06, hr * .04);
+    if (yawn) {
+      const op = Math.sin(Math.min(1, (t % 13) / 2.2) * Math.PI);
+      c.fillStyle = '#8A2A3A'; ell(c, 0, hy + hr * .62, hr * .6, hr * .26 * op + hr * .02);
+      c.fillStyle = '#F17A93'; ell(c, 0, hy + hr * (.66 + .1 * op), hr * .3, hr * .1 * op);
+    }
+    c.strokeStyle = shade(o.color, -45); c.lineWidth = Math.max(1.5, hr * .05);
+    c.beginPath(); c.moveTo(-hr * .78, hy + hr * .5); c.quadraticCurveTo(0, hy + hr * .68, hr * .78, hy + hr * .5); c.stroke();
+    c.fillStyle = '#FFFFFF';
+    for (let i = -3; i <= 3; i++) { const x = i * hr * .2, y = hy + hr * .5 + (1 - Math.pow(i / 3.9, 2)) * hr * .08 + hr * .02; poly(c, [[x - hr * .05, y], [x, y + hr * .1], [x + hr * .05, y]], '#FFFFFF'); }
+    return { a: 'croc', hr, hy, ex: hr * .42, ey: hy - hr * .6, my: hy + hr * .64, top: hy - hr * .86, neck: hy + hr * .82, col, dark, ring: true, sing: yawn };
+  }
+
+  function drawSloth(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, face = '#F2E4CC', band = shade(o.color, -50), fur = shade(o.color, -15);
+    const idle = jIdle(o), doze = idle && t % 12 > 6 && t % 12 < 7.8;
+    if (idle) { const a = Math.sin(t * .7) * .07; c.translate(0, -u * .7); c.rotate(a); c.translate(0, u * .7); } // slow, slow sway
+    c.lineCap = 'round';
+    // shaggy body
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .72);
+    c.strokeStyle = fur; c.lineWidth = Math.max(1, u * .04);
+    for (let i = 0; i < 7; i++) { const x = -u * .5 + i * u * .17, y = -u * (1.1 - (i % 2) * .12); c.beginPath(); c.moveTo(x, y); c.lineTo(x + u * .04, y + u * .14); c.stroke(); }
+    c.fillStyle = light; c.globalAlpha = .5; ell(c, 0, -u * .58, u * .4, u * .42); c.globalAlpha = 1;
+    c.fillStyle = fur; ell(c, -u * .36, -u * .07, u * .22, u * .12); ell(c, u * .36, -u * .07, u * .22, u * .12);
+    // long arms hugging the tummy, with claws
+    c.strokeStyle = fur; c.lineWidth = u * .2;
+    for (const k of [-1, 1]) {
+      c.beginPath(); c.moveTo(k * u * .52, -u * 1.05); c.quadraticCurveTo(k * u * .78, -u * .6, k * u * .22, -u * .5); c.stroke();
+      c.strokeStyle = '#F6EBD4'; c.lineWidth = Math.max(1.5, u * .04);
+      for (const dy of [-.06, 0, .06]) { c.beginPath(); c.moveTo(k * u * .2, -u * (.5 + dy)); c.lineTo(k * u * .08, -u * (.48 + dy)); c.stroke(); }
+      c.strokeStyle = fur; c.lineWidth = u * .2;
+    }
+    // head with a shaggy top, light face and the dark eye bands
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.02, hr * .94);
+    for (let i = -2; i <= 2; i++) circ(c, i * hr * .3, hy - hr * .82 + Math.abs(i) * hr * .1, hr * .16);
+    c.fillStyle = face; ell(c, 0, hy + hr * .12, hr * .8, hr * .66);
+    c.fillStyle = band; for (const k of [-1, 1]) ell(c, k * hr * .44, hy + hr * .02, hr * .3, hr * .15, k * .35);
+    c.fillStyle = '#4A3428'; ell(c, 0, hy + hr * .28, hr * .15, hr * .1);
+    return { a: 'sloth', hr, hy, ex: hr * .4, ey: hy + hr * .02, my: hy + hr * .48, top: hy - hr * .92, neck: hy + hr * .92, col, dark, ring: true, doze };
+  }
+
+  function drawTiger(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, white = o.color === '#F4F1EA';
+    const stripe = white ? '#3A3A48' : o.color === '#9B6BE0' ? '#3E2466' : '#2B2530', wag = Math.sin(t * 2.4) * .15;
+    const ph = t % 11, hop = jIdle(o) && ph < 1.1 ? Math.sin(ph / 1.1 * Math.PI) * u * .4 : 0;
+    c.translate(0, -hop); // a little pounce
+    c.lineCap = 'round';
+    // striped tail (a dashed stroke over the tail makes the bands)
+    const tail = () => { c.beginPath(); c.moveTo(u * .5, -u * .35); c.quadraticCurveTo(u * 1.25, -u * .5, u * (1.05 + wag * .6), -u * 1.3); };
+    c.strokeStyle = col; c.lineWidth = u * .2; tail(); c.stroke();
+    c.setLineDash([u * .07, u * .13]); c.strokeStyle = stripe; tail(); c.stroke(); c.setLineDash([]);
+    // body, white tummy, stripes on the sides, white paws
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .7);
+    c.fillStyle = '#FFFFFF'; ell(c, 0, -u * .6, u * .4, u * .44);
+    c.strokeStyle = stripe; c.lineWidth = Math.max(1.5, u * .07);
+    for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { const y = -u * (1.0 - i * .2); c.beginPath(); c.moveTo(k * u * .68, y); c.quadraticCurveTo(k * u * .55, y + u * .02, k * u * .46, y - u * .06); c.stroke(); }
+    c.fillStyle = '#FFFFFF'; ell(c, -u * .36, -u * .07, u * .24, u * .13); ell(c, u * .36, -u * .07, u * .24, u * .13);
+    // round ears
+    for (const k of [-1, 1]) { c.fillStyle = col; circ(c, k * hr * .74, hy - hr * .7, hr * .28); c.fillStyle = '#FFE3D0'; circ(c, k * hr * .74, hy - hr * .67, hr * .15); }
+    // head with forehead and cheek stripes, white muzzle, pink nose, whiskers
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.06, hr * .96);
+    c.fillStyle = '#FFFFFF'; ell(c, -hr * .32, hy + hr * .4, hr * .36, hr * .26); ell(c, hr * .32, hy + hr * .4, hr * .36, hr * .26);
+    c.strokeStyle = stripe; c.lineWidth = Math.max(1.5, hr * .07);
+    for (const dx of [-.16, 0, .16]) { c.beginPath(); c.moveTo(hr * dx, hy - hr * .9); c.lineTo(hr * dx * .8, hy - hr * (.62 - Math.abs(dx))); c.stroke(); }
+    for (const k of [-1, 1]) for (const dy of [-.05, .18]) { c.beginPath(); c.moveTo(k * hr * 1.04, hy + hr * dy); c.lineTo(k * hr * .74, hy + hr * (dy + .05)); c.stroke(); }
+    c.fillStyle = '#F18FA6'; c.beginPath(); c.moveTo(-hr * .12, hy + hr * .17); c.lineTo(hr * .12, hy + hr * .17); c.lineTo(0, hy + hr * .3); c.fill();
+    c.strokeStyle = 'rgba(60,50,70,.5)'; c.lineWidth = 1.5;
+    for (const k of [-1, 1]) for (const dy of [-.04, .08]) { c.beginPath(); c.moveTo(k * hr * .45, hy + hr * (.36 + dy)); c.lineTo(k * hr * 1.08, hy + hr * (.28 + dy * 2)); c.stroke(); }
+    return { a: 'tiger', hr, hy, ex: hr * .38, ey: hy - hr * .1, my: hy + hr * .44, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // their basic foods
+  FOOD_ART.bananas = c => {
+    for (const [r, dx] of [[-.5, -4], [-.15, 0], [.2, 4]]) { c.save(); c.translate(dx, 6); c.rotate(r); c.fillStyle = '#F5D03A'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-12, -6, -4, -20); c.quadraticCurveTo(-3, -9, 4, -2); c.closePath(); c.fill(); c.restore(); }
+    c.fillStyle = '#7A5A2A'; ell(c, 1, 7, 4, 3);
+  };
+  FOOD_ART.peanuts = c => {
+    for (const [x, y, r] of [[-7, 2, -.5], [7, -2, .4], [0, 9, 1.4]]) { c.save(); c.translate(x, y); c.rotate(r); c.fillStyle = '#D9B07A'; ell(c, 0, -4, 5, 6); ell(c, 0, 4, 5.5, 6.5); c.fillStyle = 'rgba(120,80,40,.3)'; ell(c, 0, 0, 4, 1.5); c.restore(); }
+  };
+  FOOD_ART.rawfish = c => {
+    c.fillStyle = '#7FA8C9'; ell(c, -2, 0, 13, 7); poly(c, [[9, 0], [18, -8], [18, 8]], '#6A92B5');
+    c.fillStyle = '#FFFFFF'; circ(c, -9, -2, 2.6); c.fillStyle = '#23213D'; circ(c, -9.4, -2, 1.3);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.3; c.beginPath(); c.arc(-3, 0, 5, -1, 1); c.stroke();
+  };
+  FOOD_ART.leafy = c => {
+    c.strokeStyle = '#7A5A2A'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-10, 12); c.lineTo(8, -12); c.stroke();
+    jLeaf(c, -4, 4, 16, -2.6, '#5DAF4A'); jLeaf(c, 0, -2, 16, -.4, '#4FA545'); jLeaf(c, 4, -7, 14, -2.2, '#79C55E');
+  };
+  FOOD_ART.meat = c => {
+    c.save(); c.translate(7, -6); c.rotate(-.6); c.fillStyle = '#F2EDE4'; c.fillRect(-2, -2.5, 12, 5); circ(c, 10, -3, 3.2); circ(c, 10, 3, 3.2); c.restore();
+    c.fillStyle = '#B8423A'; ell(c, -3, 3, 12, 9, -.4);
+    c.fillStyle = '#D8645A'; ell(c, -5, 1, 7, 4.5, -.4);
+    c.strokeStyle = 'rgba(255,240,230,.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-10, 6); c.quadraticCurveTo(-3, 2, 4, 6); c.stroke();
+  };
 
   // ================= panda bamboo jump game =================
   // Bamboo pieces are stacked up. The panda bounces by itself when it lands; move your finger left and right to steer.

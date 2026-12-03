@@ -2673,7 +2673,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     $('flyEndTitle').textContent = F.score >= 20 ? 'וואו! דרקון אלוף!' : F.score >= 8 ? 'כל הכבוד!' : 'אוי! התנגשנו';
     $('flyEndScore').textContent = F.score;
     $('flyEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
-    $('flyEndCoins').append(coin, document.createTextNode(`+${F.score} מטבעות`));
+    $('flyEndCoins').append(coin, document.createTextNode(`+${F.score * 10} מטבעות`));
     animalCall(); const a = audio(); if (a) tone(180, a.currentTime, .35, 'triangle', .12, .5);
   }
   function drawTower(c, x, y0, y1, w, capDown) {
@@ -2715,7 +2715,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       for (const wl of F.walls) {
         wl.x -= speed * dt;
         if (!wl.passed && wl.x + FLY.TOWER < F.x - r) {
-          wl.passed = true; F.score++; state.coins++; $('flyScore').textContent = F.score; sfx.coin();
+          wl.passed = true; F.score++; state.coins += 10; $('flyScore').textContent = F.score; sfx.coin();
           for (let i = 0; i < 8; i++) F.parts.push({ x: F.x, y: F.y, vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, life: 1, col: '#FFD166' });
         }
         // hit test: circle against the two tower parts

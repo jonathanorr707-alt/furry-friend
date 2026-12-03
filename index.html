@@ -564,6 +564,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
               stages: ['גוזל', 'תוכי צעיר', 'תוכי בוגר'], sound: 'קרררע!', base: 620 },
     dragon: { label: 'דרקון', name: 'גחלת', colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: 'פלפל חריף',
               stages: ['דרקון תינוק', 'דרקון צעיר', 'דרקון בוגר'], sound: 'רואאר!', base: 240 },
+    unicorn: { label: 'חד-קרן', name: 'קשת', colors: ['#FFFFFF', '#FFD6EC', '#D9C8FF'], food: 'apple', foodName: 'תפוח', hidden: true,
+              stages: ['סייחה קטנה', 'חד-קרן צעירה', 'חד-קרן בוגרת'], sound: 'ניייי!', base: 820 },
   };
   const TREATS = [
     { id: 'cookie',   name: 'עוגייה', price: 3,  hunger: 12, happy: 10 },
@@ -952,7 +954,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (!state) return;
     const A = ANIMALS[state.animal], d = ageDay();
     $('petName').textContent = state.name;
-    $('meta').textContent = `${A.stages[stageIdx(d)]} · גיל: ${d}${sick() ? ' · חולה' : ''}`;
+    $('meta').textContent = `${A.stages[stageIdx(d)]} · גיל: ${d} · רמה ${levelOf(state.xp)}${sick() ? ' · חולה' : ''}`; dailyExtras();
     $('coins').textContent = state.coins;
     for (const k of ['hunger', 'happy', 'energy', 'clean', 'health']) {
       const v = Math.round(state[k]), bar = $('b-' + k);
@@ -1093,6 +1095,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     let F; // face geometry
     if (o.animal === 'parrot') F = drawParrot(c, u, t, o, col, dark, light, hs);
     else if (o.animal === 'dragon') F = drawDragon(c, u, t, o, col, dark, light, hs);
+    else if (o.animal === 'unicorn') F = drawUnicorn(c, u, t, o, col, dark, light, hs);
     else F = drawMammal(c, u, t, o, col, dark, light, hs);
     drawFace(c, F, o);
     drawDirt(c, F, o, u, t);
@@ -1123,7 +1126,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       c.quadraticCurveTo(u * .95, -u * .7, u * (.9 + wag), -u * 1.15); c.stroke();
     } else { c.fillStyle = '#FFFFFF'; circ(c, u * .62, -u * .4, u * .22); }
     // body
-    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .7);
+    c.strokeStyle = 'rgba(150,120,180,.45)'; c.lineWidth = Math.max(1.5, u * .04);
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .7); c.stroke();
     c.fillStyle = light; ell(c, 0, -u * .6, u * .42, u * .45);
     // feet
     c.fillStyle = a === 'rabbit' ? light : shade(o.color, 25); ell(c, -u * .36, -u * .07, u * .24, u * .13); ell(c, u * .36, -u * .07, u * .24, u * .13);
@@ -1142,7 +1146,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       }
     }
     // head
-    c.fillStyle = col; ell(c, 0, hy, hr * 1.06, hr * .96);
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.06, hr * .96); c.strokeStyle = 'rgba(150,120,180,.45)'; c.stroke();
     if (a === 'dog') {
       c.fillStyle = dark; ell(c, hr * .38, hy - hr * .14, hr * .3, hr * .26, .3); // eye patch
       c.fillStyle = light; ell(c, 0, hy + hr * .38, hr * .48, hr * .34);
@@ -1439,6 +1443,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     previews.length = 0;
     const pets = loadPets();
     for (const [id, A] of Object.entries(ANIMALS)) {
+      if (A.hidden && !unlocks()[id]) continue;
       const b = document.createElement('button'); b.className = 'animal-card'; b.type = 'button'; b.dataset.id = id;
       const cv = document.createElement('canvas'); const lab = document.createElement('span');
       lab.textContent = pets[id] ? `${pets[id].name} · גיל ${pets[id].playDays || 1}` : A.label;
@@ -1511,14 +1516,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (bath) closeBath(false);
     if (kitchen) closeKitchen();
     closeSheet(); if (listening) stopListening(); if (anim.decorMode) setDecorMode(false);
-    clinic = null;
+    clinic = null; music.seq = null; arcade.mode = null; beach.act = null; beach.ball = null; beach.digs = []; anim.ball = null; anim.ballTarget = null;
     if (state.sleeping && name !== 'home') { state.sleeping = false; }
     world = name; anim.petX = null; anim.drag = null; anim.press = null; anim.fallY = null;
     if (name === 'bath') openBath();
     else if (name === 'kitchen') openKitchen();
     else if (name === 'talk') talkColor++;
     else if (name === 'clinic') clinic = { drag: null, tools: null, temp: null, tempUntil: 0, yuckUntil: 0 };
-    school.lesson = null; contest.run = null; market.customers = []; market.spawn = .8; beach.spawn = .3;
+    school.lesson = null; market.customers = []; market.spawn = .8; beach.spawn = .3;
     update();
   }
   $('navPrev').onclick = () => goWorld(-1);
@@ -1772,6 +1777,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       for (const T of menuFor(state.animal)) g.append(itemButton(T.name, T.price, c => drawFood(c, T.id, 36, 36, 32), () => feed(T.id), { disabled: state.coins < T.price }));
       sh.append(g);
     } else if (kind === 'tasks') { tasksPanel(sh);
+    } else if (kind === 'outfits') { outfitsPanel(sh);
     } else if (kind === 'album') { albumPanel(sh);
     } else if (kind === 'seeds') { seedsPanel(sh, slot);
     } else if (kind === 'profile') {
@@ -1884,10 +1890,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         burst(giftPos().x, giftPos().y, 'spark', 24); sfx.tada();
         say(`מתנה יומית! קיבלתם ${n} מטבעות`, 4000); update(); return;
       }
+      if (eggDown(x, y)) return;
+      const ballP = decorState().placed.find(p => p.id === 'ball' && !anim.ball && (() => { const b = decorBox(p); return x >= b.x0 - 8 && x <= b.x1 + 8 && y >= b.y0 - 8 && y <= b.y1 + 8; })());
+      if (ballP && !state.sleeping) { ballThrow(ballP); return; }
       // the bed: tap to go to sleep, tap again to wake up
       const R = room();
       if (x > R.bx - R.bw / 2 - 6 && x < R.bx + R.bw / 2 + 6 && y > R.g - 125 && y < R.g + 10) { toggleBed(); return; }
     } else if (world === 'closet') {
+      const xb = closetExtraButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
+      if (xb) { if (xb.id === 'photo') takePhoto(); else { menuGuardUntil = performance.now() + 600; openSheet('outfits'); } return; }
       const sec = closetSections().find(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h);
       if (sec) { sfx.pop(); menuGuardUntil = performance.now() + 600; openSheet('shop', sec.slot); return; }
     } else if (world === 'yard') {
@@ -2225,7 +2236,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function kitchenMenu() {
     const A = ANIMALS[state.animal];
     const B = basket(), fromGarden = SEEDS.filter(S => B[S.id] > 0).map(S => ({ id: S.id, name: `${S.name} מהגינה (×${B[S.id]})`, price: 0, hunger: 20, happy: 8, garden: true }));
-    return [...fromGarden, { id: A.food, name: A.foodName, price: 0, hunger: 25, happy: 3 }, ...menuFor(state.animal)];
+    const HD = holidayToday(), hf = HD && HOLIDAY_FOOD[HD.id] ? [{ id: HOLIDAY_FOOD[HD.id][0], name: HOLIDAY_FOOD[HD.id][1] + ' לחג', price: 0, hunger: 20, happy: 15 }] : [];
+    return [...hf, ...fromGarden, { id: A.food, name: A.foodName, price: 0, hunger: 25, happy: 3 }, ...menuFor(state.animal)];
   }
   function kitchenLayout() {
     const dpr = window.devicePixelRatio || 1, w = kcv.clientWidth, h = kcv.clientHeight;
@@ -2272,7 +2284,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
   function openFridgeMenu() {
     menuGuardUntil = performance.now() + 600;
-    kitchen.menu = true; sfx.pop();
+    kitchen.menu = true; sfx.pop(); $('kMenu').querySelector('h2').textContent = 'מה נאכל?';
     const box = $('kItems'); box.innerHTML = '';
     for (const T of kitchenMenu()) {
       box.append(itemButton(T.name, T.price, c => drawFood(c, T.id, 36, 36, 32), () => buyFood(T), { disabled: state.coins < T.price }));
@@ -2297,6 +2309,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       kitchen.drag = true; kitchen.off = { x: f.x - p.x, y: f.y - p.y };
       kcv.setPointerCapture(e.pointerId); return;
     }
+    const PR = potRect(L); if (p.x > PR.x - 14 && p.x < PR.x + PR.w + 14 && p.y > PR.y - 20 && p.y < PR.y + PR.h + 30) { if (f) { kSay("קודם את זה!"); return; } openRecipes(); return; }
     if (p.x > L.fx - 10 && p.x < L.fx + L.fw + 10 && p.y > L.fy - 10 && p.y < L.floorY) {
       if (f) { kSay('קודם את זה!'); kitchen.squish = 1; return; }
       openFridgeMenu(); return;
@@ -2373,6 +2386,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     // fridge
     drawFridge(c, L, time);
     }
+    drawPot(c, L, time); {
+    }
     // table and plate
     c.fillStyle = '#B9874F'; c.fillRect(L.tableX - 6, L.tableY, 12, L.floorY - L.tableY);
     c.fillStyle = '#E2445C'; c.beginPath(); c.ellipse(L.tableX, L.tableY, 58, 12, 0, 0, 7); c.fill();
@@ -2385,7 +2400,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (f.flying) {
         // fly from the fridge to the plate along an arc in 0.6 s
         f.t = Math.min(1, (f.t || 0) + dt / .6);
-        const sx = L.fx + L.fw / 2, sy = L.fy + L.fh * .55, tx = L.plate.x, ty = L.plate.y - 16, e = 1 - Math.pow(1 - f.t, 2);
+        const sx = f.from ? f.from.x : L.fx + L.fw / 2, sy = f.from ? f.from.y : L.fy + L.fh * .55, tx = L.plate.x, ty = L.plate.y - 16, e = 1 - Math.pow(1 - f.t, 2);
         f.x = sx + (tx - sx) * e; f.y = sy + (ty - sy) * e - Math.sin(f.t * Math.PI) * 90;
         if (f.t >= 1) f.flying = false;
       } else if (!k.drag) {
@@ -3378,7 +3393,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   function drawDecor(time, overlay) {
     for (const p of decorOrder()) {
       const d = DECOR_BY_ID[p.id], b = decorBox(p);
-      if (!overlay) { d.draw(ctx, b.x, b.y, time); continue; }
+      if (!overlay) { if (!(anim.ball && anim.ball.p === p)) d.draw(ctx, b.x, b.y, time); continue; }
       const sel = anim.decorSel === p;
       ctx.setLineDash([6, 5]); ctx.strokeStyle = sel ? '#F2694B' : 'rgba(255,255,255,.85)'; ctx.lineWidth = sel ? 3 : 2;
       ctx.strokeRect(b.x0 - 4, b.y0 - 4, b.x1 - b.x0 + 8, b.y1 - b.y0 + 8); ctx.setLineDash([]);
@@ -3447,7 +3462,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   const stats = () => (state.stats = state.stats || {});
   function track(ev, n = 1) {
     if (!state) return;
-    const S = stats(); S[ev] = (S[ev] || 0) + n;
+    const S = stats(); S[ev] = (S[ev] || 0) + n; if (!/Best$/.test(ev)) addXp(XP_PER_ACTION * n);
     const D = ensureDaily(); if (D.ids.some(id => TASKS[id].ev === ev)) D.prog[ev] = (D.prog[ev] || 0) + n;
     checkStickers(); refreshTasksBadge(); save();
   }
@@ -3467,6 +3482,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     water: { ev: 'water', need: 3, name: 'להשקות 3 פעמים בגינה', icon: ['food', 'carrot'], age: 1 },
     sell:  { ev: 'sell',  need: 2, name: 'למכור 2 ירקות בשוק', icon: ['coin'], age: 2 },
     shell: { ev: 'shell', need: 5, name: 'לאסוף 5 צדפים בחוף', icon: ['shell'], age: 3 },
+    swim:  { ev: 'swim',  need: 1, name: 'לשחות בים', icon: ['bubble'], age: 3 },
+    piano: { ev: 'piano', need: 2, name: 'לנגן נכון 2 פעמים', icon: ['note'], age: 2 },
+    memory: { ev: 'memory', need: 1, name: 'לגמור משחק זוגות', icon: ['star'], age: 1 },
+    cook:  { ev: 'cook',  need: 1, name: 'לבשל מירקות הגינה', icon: ['food', 'soup'], age: 1 },
+    fetch: { ev: 'fetch', need: 2, name: 'לזרוק כדור בבית', icon: ['heart'] },
   };
   function ensureDaily() {
     const today2 = new Date().toDateString();
@@ -3501,6 +3521,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ['catch30', 'תופס מהיר', S => S.catch >= 30, ['fish'], '#8FD3F4'],
     ['fly10', 'טייס דרקונים', S => S.flyBest >= 10, ['star'], '#E04848'],
     ['drive', 'נהג אמיץ', S => S.driveBest >= 100, ['car'], '#E8735A'],
+    ['swim', 'שחיין', S => S.swim >= 3, ['bubble'], '#3E9FD8'],
+    ['treasure', 'צייד אוצרות', S => S.dig >= 10, ['coin'], '#E8B830'],
+    ['piano', 'פסנתרן', S => S.piano >= 5, ['note'], '#6C5CE7'],
+    ['memory', 'זיכרון של פיל', S => S.memory >= 3, ['star'], '#C79BFF'],
+    ['hide', 'מחפש מצטיין', S => S.hide >= 6, ['heart'], '#7EE08A'],
+    ['cook', 'שף', S => S.cook >= 3, ['food', 'soup'], '#F28C38'],
+    ['photo', 'צלם', S => S.photo >= 3, ['star'], '#FF8FB1'],
+    ['fetch', 'מביא כדורים', S => S.fetch >= 5, ['heart'], '#E8455A'],
+    ['unicorn', 'קסם!', S => S.unicorn >= 1, ['crown'], '#FFD6EC'],
     ['age3', 'גדל וגדל', () => ageDay() >= 3, ['cake'], '#FFB0C4'],
     ['age7', 'כבר גדול', () => ageDay() >= 7, ['cake'], '#F28C38'],
     ['age14', 'שבועיים יחד', () => ageDay() >= 14, ['heart'], '#E8455A'],
@@ -3514,7 +3543,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     ['trick1', 'תלמיד', S => S.trick >= 1, ['book'], '#8ECDF5'],
     ['trick5', 'כל הטריקים', S => S.trick >= 5, ['book'], '#3FB56A'],
     ['shell25', 'אספן צדפים', S => S.shell >= 25, ['shell'], '#FFD9A0'],
-    ['contest', 'כוכב הבמה', S => S.contestGold >= 1, ['trophy'], '#F5C030'],
     ['daily3', 'מתמיד', S => S.daily >= 3, ['check'], '#7ED9A0'],
   ].map(([id, name, test, icon, col]) => ({ id, name, test, icon, col }));
   function checkStickers() {
@@ -3576,6 +3604,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       d.append(cvs, nm); g.append(d);
     }
     sh.append(g);
+    if ((state.photos || []).length) { const h = document.createElement('h3'); h.textContent = 'התמונות שלי'; h.style.margin = '14px 4px 6px'; sh.append(h); const pg = document.createElement('div'); pg.className = 'stickers'; for (const src of state.photos) { const im = document.createElement('img'); im.src = src; im.style.cssText = 'width:100%;border-radius:14px;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15)'; pg.append(im); } sh.append(pg); }
   }
 
   // ================= adventure map and its places =================
@@ -3584,7 +3613,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     { id: 'market', name: 'שוק', age: 2, fx: .52, fy: .5 },
     { id: 'school', name: 'בית ספר לטריקים', age: 2, fx: .8, fy: .66 },
     { id: 'beach', name: 'חוף ים', age: 3, fx: .8, fy: .34 },
-    { id: 'contest', name: 'תחרות יופי', age: 4, fx: .22, fy: .34 },
+    { id: 'music', name: 'חדר מוזיקה', age: 2, fx: .22, fy: .34 },
+    { id: 'arcade', name: 'חדר משחקים', age: 1, fx: .52, fy: .16 },
   ];
   const isPlace = w => PLACES.some(p => p.id === w);
   function goPlace(id) {
@@ -3599,7 +3629,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     else if (id === 'market') { rrect(c, x - 18, y - 2, 36, 16, 3, '#C98A57'); for (let i = 0; i < 4; i++) poly(c, [[x - 20 + i * 10, y - 18], [x - 10 + i * 10, y - 18], [x - 10 + i * 10, y - 4], [x - 20 + i * 10, y - 4]], i % 2 ? '#FFFFFF' : '#E8455A'); }
     else if (id === 'school') { rrect(c, x - 18, y - 16, 36, 26, 3, '#2F4A3A'); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 10, y - 6); c.lineTo(x + 8, y - 6); c.moveTo(x - 10, y); c.lineTo(x + 2, y); c.stroke(); }
     else if (id === 'beach') { c.fillStyle = '#F2D08A'; ell(c, x, y + 10, 22, 6); c.fillStyle = '#5A4A3A'; c.fillRect(x - 1, y - 14, 3, 24); c.fillStyle = '#E8455A'; c.beginPath(); c.moveTo(x - 18, y - 10); c.quadraticCurveTo(x, y - 26, x + 18, y - 10); c.fill(); }
-    else if (id === 'contest') { poly(c, [[x - 12, y - 16], [x + 12, y - 16], [x + 8, y], [x - 8, y]], '#F5C030'); c.fillStyle = '#E8A90C'; c.fillRect(x - 3, y, 6, 8); c.fillRect(x - 10, y + 8, 20, 5); star(c, x, y - 8, 5, '#FFFFFF'); }
+    else if (id === 'music') { rrect(c, x - 20, y - 8, 40, 18, 3, '#23213D'); for (let i = 0; i < 5; i++) c.fillStyle = '#FFFFFF', c.fillRect(x - 18 + i * 7.5, y - 6, 6, 14); musicNote(c, x - 6, y - 12, 9, '#E8455A'); }
+    else if (id === 'arcade') { for (const [dx, col, r] of [[-9, '#4C9FE6', -.2], [9, '#FF8FB1', .2]]) { c.save(); c.translate(x + dx, y); c.rotate(r); rrect(c, -9, -13, 18, 26, 4, col); c.fillStyle = '#FFFFFF'; star(c, 0, 0, 5, '#FFFFFF'); c.restore(); } }
   }
   function drawMap(time) {
     const sea = ctx.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, '#8FD3F4'); sea.addColorStop(1, '#5FB4EA');
@@ -3726,7 +3757,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     // customers
     market.spawn -= dt;
     if (!market.customers.length && market.spawn <= 0) {
-      const kinds = Object.keys(ANIMALS).filter(a => a !== state.animal), a = pick(kinds), B = basket(), have = SEEDS.filter(S => B[S.id] > 0);
+      const kinds = Object.keys(ANIMALS).filter(a => a !== state.animal && !ANIMALS[a].hidden), a = pick(kinds), B = basket(), have = SEEDS.filter(S => B[S.id] > 0);
       market.customers.push({ animal: a, color: pick(ANIMALS[a].colors), want: (have.length && Math.random() < .85 ? pick(have) : pick(SEEDS)).id, x: W + 60, mode: 'walk', wait: 14, mood: 0 });
     }
     for (const cu of market.customers) {
@@ -3817,38 +3848,87 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     return { dx: s * 40, dy: s * 14, tilt: p * Math.PI * 2, squash: 0 }; // roll
   }
 
-  // ---- beach: collect shells, the sandcastle grows
-  const beach = { shells: [], spawn: .5 };
-  function drawBeach(time, dt) {
-    const sky = ctx.createLinearGradient(0, 0, 0, H * .4); sky.addColorStop(0, '#7EC8EE'); sky.addColorStop(1, '#D9F2FA');
+  // ---- beach: shells, swimming, running, digging for treasure, beach ball
+  const beach = { shells: [], spawn: .5, act: null, px: 0, py: 0, digs: [], ball: null };
+  function beachButtons() { const labels = [['swim', 'לשחות'], ['run', 'לרוץ'], ['dig', 'לחפור'], ['ball', 'כדור חוף']]; const step = Math.min(110, (W - 24) / 4); return labels.map(([id, name], i) => ({ id, name, x: W / 2 + step * 2 - (i + 1) * step + 4, y: H * .22, w: step - 8, h: 40 })); }
+  function seaY() { return H * .58; }
+  function drawBeachSky(time) {
+    const night = isNight(), sky = ctx.createLinearGradient(0, 0, 0, H * .4);
+    sky.addColorStop(0, night ? '#1C1D45' : '#7EC8EE'); sky.addColorStop(1, night ? '#4A3E7A' : '#D9F2FA');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#FFE48A'; circ(ctx, W * .2, H * .16, 26);
-    ctx.fillStyle = '#3E9FD8'; ctx.fillRect(0, H * .38, W, H * .2);
-    ctx.fillStyle = 'rgba(255,255,255,.7)';
-    for (let i = 0; i < 8; i++) { const x = ((i * 90 + time * 30) % (W + 90)) - 45, y = H * .42 + (i % 3) * 18; ell(ctx, x, y, 18, 3); }
-    const shore = H * .58 + Math.sin(time * 1.4) * 5;
+    if (night) { ctx.fillStyle = '#FFF6C9'; circ(ctx, W * .2, H * .16, 20); } else { ctx.fillStyle = '#FFE48A'; circ(ctx, W * .2, H * .16, 26); }
+  }
+  function drawSea(time, top, bottom) {
+    ctx.fillStyle = isNight() ? '#2A5A8A' : '#3E9FD8'; ctx.fillRect(0, top, W, bottom - top);
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 8; i++) { const x = ((i * 90 + time * 30) % (W + 90)) - 45, y = top + 10 + (i % 3) * 16; if (y < bottom) ell(ctx, x, y, 18, 3); }
+  }
+  function drawBeach(time, dt) {
+    drawBeachSky(time); drawSea(time, H * .38, seaY());
+    const shore = seaY() + Math.sin(time * 1.4) * 5;
     ctx.fillStyle = '#F2D08A'; ctx.beginPath(); ctx.moveTo(0, shore); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, shore + Math.sin(x * .03 + time) * 4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.moveTo(0, shore); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, shore + Math.sin(x * .03 + time) * 4); ctx.lineTo(W, shore - 4); ctx.lineTo(0, shore - 4); ctx.fill();
-    // umbrella
     const ux = W * .86; ctx.fillStyle = '#5A4A3A'; ctx.fillRect(ux - 2, H * .55, 4, H * .3);
     ctx.fillStyle = '#E8455A'; ctx.beginPath(); ctx.moveTo(ux - 60, H * .6); ctx.quadraticCurveTo(ux, H * .42, ux + 60, H * .6); ctx.fill();
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(ux - 20, H * .55); ctx.quadraticCurveTo(ux, H * .45, ux + 20, H * .55); ctx.fill();
-    // sandcastle: one level per 5 shells
-    const lvl = Math.min(4, Math.floor((stats().shell || 0) / 5)), cx = W * .14, cy = H * .9;
-    for (let i = 0; i <= lvl; i++) { const w = 70 - i * 14; rrect(ctx, cx - w / 2, cy - 22 * (i + 1), w, 22, 3, '#E2BC72'); for (let k = 0; k < 3; k++) ctx.fillRect(cx - w / 2 + k * w / 3 + 2, cy - 22 * (i + 1) - 6, w / 3 - 6, 6); }
+    // sandcastle grows with shells
+    const lvl = Math.min(4, Math.floor((stats().shell || 0) / 5)), cx = W * .14, cy = H * .86;
+    for (let i = 0; i <= lvl; i++) { const w = 70 - i * 14; rrect(ctx, cx - w / 2, cy - 22 * (i + 1), w, 22, 3, '#E2BC72'); ctx.fillStyle = '#E2BC72'; for (let k = 0; k < 3; k++) ctx.fillRect(cx - w / 2 + k * w / 3 + 2, cy - 22 * (i + 1) - 6, w / 3 - 6, 6); }
     if (lvl >= 1) { ctx.fillStyle = '#5A4A3A'; ctx.fillRect(cx - 1, cy - 22 * (lvl + 1) - 30, 2, 26); poly(ctx, [[cx + 1, cy - 22 * (lvl + 1) - 30], [cx + 18, cy - 22 * (lvl + 1) - 24], [cx + 1, cy - 22 * (lvl + 1) - 18]], '#E8455A'); }
-    // shells
+    // shells appear on the sand
     beach.spawn -= dt;
-    if (beach.spawn <= 0 && beach.shells.length < 5) { beach.spawn = 2 + Math.random() * 2; beach.shells.push({ x: W * (.25 + Math.random() * .55), y: H * (.66 + Math.random() * .26), k: Math.floor(Math.random() * 3), pop: 0 }); }
-    for (const s of beach.shells) {
-      s.pop = Math.min(1, s.pop + dt * 3);
-      ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.pop, s.pop);
-      if (s.k === 2) star(ctx, 0, 0, 14, '#F28C38'); else drawIcon(ctx, ['shell'], 0, 0, s.k ? .8 : 1);
-      ctx.restore();
+    if (beach.spawn <= 0 && beach.shells.length < 4 && !beach.act) { beach.spawn = 2 + Math.random() * 2; beach.shells.push({ x: W * (.25 + Math.random() * .55), y: H * (.66 + Math.random() * .14), k: Math.floor(Math.random() * 3), pop: 0 }); }
+    for (const s of beach.shells) { s.pop = Math.min(1, s.pop + dt * 3); ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.pop, s.pop); if (s.k === 2) star(ctx, 0, 0, 14, '#F28C38'); else drawIcon(ctx, ['shell'], 0, 0, s.k ? .8 : 1); ctx.restore(); }
+    // X marks to dig
+    for (const d of beach.digs) {
+      if (d.open) { ctx.fillStyle = '#D9B46A'; ell(ctx, d.x, d.y, 22, 8); if (d.found === 'chest') { rrect(ctx, d.x - 14, d.y - 20, 28, 18, 3, '#8A5A3B'); ctx.fillStyle = '#F5C030'; ctx.fillRect(d.x - 14, d.y - 14, 28, 3); circ(ctx, d.x, d.y - 9, 3); } else if (d.found === 'coin') { ctx.fillStyle = '#E8B830'; circ(ctx, d.x, d.y - 8, 8); } }
+      else { ctx.strokeStyle = '#B5503A'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(d.x - 10, d.y - 8); ctx.lineTo(d.x + 10, d.y + 8); ctx.moveTo(d.x + 10, d.y - 8); ctx.lineTo(d.x - 10, d.y + 8); ctx.stroke(); }
     }
-    if (beach.shells.length && $('sheet').hidden) hintRing(ctx, beach.shells[0].x, beach.shells[0].y, 26, time);
+    // the pet's place depends on the activity
+    const A = beach.act, t = nowS(), restX = W * .42, restY = H * .76;
+    beach.px = restX; beach.py = restY; beach.swimming = false;
+    if (A) {
+      const p = (t - A.t0) / A.dur;
+      if (A.type === 'swim') { beach.swimming = true; const into = Math.min(1, p * 4, (1 - p) * 4); beach.px = restX + Math.sin(p * Math.PI * 2) * W * .18; beach.py = restY - (restY - (seaY() + 8)) * into; if (Math.random() < .3) parts.push({ x: beach.px + (Math.random() - .5) * 40, y: seaY(), vx: (Math.random() - .5) * 60, vy: -60 - Math.random() * 60, life: .6, type: 'drop', s: 2 }); }
+      if (A.type === 'run') { beach.px = W * .5 + Math.sin(p * Math.PI * 4) * W * .32; if (Math.random() < .4) parts.push({ x: beach.px, y: restY, vx: (Math.random() - .5) * 40, vy: -20, life: .6, type: 'crumb', s: 2 }); }
+      if (A.type === 'ball' && beach.ball) {
+        const b = beach.ball; b.vy += 330 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.x < 30 || b.x > W - 30) b.vx *= -1;
+        A.px = (A.px ?? restX) + (Math.max(40, Math.min(W - 40, b.x)) - (A.px ?? restX)) * Math.min(1, dt * 2.5); beach.px = A.px;
+        if (b.y > restY - 10) { beach.ball = null; A.dur = 0; const c2 = Math.floor(b.hits / 2); state.coins += c2; say(b.hits ? `${b.hits} מכות! קיבלתם ${c2} מטבעות` : 'אוי, הכדור נפל', 2200); track('ball'); update(); }
+        else { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.x / 20); for (let i = 0; i < 6; i++) { ctx.fillStyle = ['#E8455A', '#FFFFFF', '#4C9FE6', '#FFFFFF', '#F5C030', '#FFFFFF'][i]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 18, i * Math.PI / 3, (i + 1) * Math.PI / 3); ctx.fill(); } ctx.restore(); }
+      }
+      if (p >= 1 || A.dur === 0) {
+        if (A.type === 'swim') { state.happy = clamp(state.happy + 10); state.energy = clamp(state.energy - 6); say('איזה כיף לשחות!', 1800); track('swim'); update(); }
+        if (A.type === 'run') { state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 6); say('ריצה על החוף! מהר!', 1800); track('run'); update(); }
+        beach.act = null;
+      }
+    }
+    // activity buttons
+    ctx.textAlign = 'center'; ctx.font = '700 15px Fredoka, Rubik, sans-serif';
+    for (const b of beachButtons()) { const on = A && A.type === b.id; rrect(ctx, b.x, b.y, b.w, b.h, 20, on ? '#F2694B' : 'rgba(255,255,255,.92)'); ctx.fillStyle = on ? '#FFFFFF' : '#23213D'; ctx.fillText(b.name, b.x + b.w / 2, b.y + 26); }
+    if (!A && $('sheet').hidden) { const target = beach.shells[0] || beach.digs.find(d => !d.open); if (target) hintRing(ctx, target.x, target.y, 26, time); }
   }
+  // the sea in front of the pet while it swims
+  function drawBeachFront(time) { if (beach.swimming) { ctx.globalAlpha = .85; drawSea(time, seaY() - 4, seaY() + 30); ctx.globalAlpha = 1; } }
   function beachDown(x, y) {
+    const btn = beachButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
+    if (btn) {
+      if (beach.act) return true;
+      if (state.energy < 10 && btn.id !== 'dig') { say('אני עייף מדי', 1500); return true; }
+      if (btn.id === 'swim') beach.act = { type: 'swim', t0: nowS(), dur: 6 };
+      else if (btn.id === 'run') beach.act = { type: 'run', t0: nowS(), dur: 4 };
+      else if (btn.id === 'dig') { beach.digs = [0, 1, 2].map(() => ({ x: W * (.25 + Math.random() * .5), y: H * (.7 + Math.random() * .1), open: false })); say('יש כאן אוצר! איפה לחפור?', 1800); }
+      else if (btn.id === 'ball') { beach.act = { type: 'ball', t0: nowS(), dur: 999 }; beach.ball = { x: W * .45, y: H * .3, vx: 60, vy: 0, hits: 0 }; say('לוחצים על הכדור כדי שלא ייפול!', 2000); }
+      animalCall(); return true;
+    }
+    if (beach.ball && Math.hypot(x - beach.ball.x, y - beach.ball.y) < 55) { const b = beach.ball; b.vy = -360; b.vx = (b.x - x) * 6 + (Math.random() - .5) * 80; b.hits++; sfx.pop(); return true; }
+    const d = beach.digs.find(d => !d.open && Math.hypot(x - d.x, y - d.y) < 30);
+    if (d) {
+      d.open = true; const r = Math.random(); d.found = r < .15 ? 'chest' : r < .7 ? 'coin' : 'shell';
+      const prize = { chest: 15, coin: 3, shell: 1 }[d.found]; state.coins += prize; sfx.coin(); burst(d.x, d.y - 10, 'spark', d.found === 'chest' ? 20 : 8);
+      say({ chest: 'תיבת אוצר! 15 מטבעות!', coin: 'מצאנו מטבעות!', shell: 'רק צדף... ננסה עוד?' }[d.found], 1800);
+      track('dig'); if (beach.digs.every(d => d.open)) setTimeout(() => { beach.digs = []; }, 1500); update(); return true;
+    }
     const i = beach.shells.findIndex(s => Math.hypot(s.x - x, s.y - y) < 30); if (i < 0) return false;
     const s = beach.shells.splice(i, 1)[0]; state.coins += 1; sfx.coin(); burst(s.x, s.y, 'spark', 8);
     const before = Math.floor((stats().shell || 0) / 5); track('shell');
@@ -3856,56 +3936,313 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     update(); return true;
   }
 
-  // ---- beauty contest: three judges score the outfit
-  const contest = { run: null };
-  const JUDGES = [{ a: 'cat', c: '#A9A8BA' }, { a: 'parrot', c: '#4C9FE6' }, { a: 'rabbit', c: '#F3EFEC' }];
-  function drawContest(time) {
-    ctx.fillStyle = '#3B2348'; ctx.fillRect(0, 0, W, H);
-    // curtains
-    for (const k of [0, 1]) { ctx.fillStyle = '#B8293D'; ctx.beginPath(); const x0 = k ? W : 0, d = k ? -1 : 1; ctx.moveTo(x0, 0); ctx.lineTo(x0 + d * W * .2, 0); ctx.quadraticCurveTo(x0 + d * W * .1, H * .4, x0 + d * W * .14, H * .66); ctx.lineTo(x0, H * .66); ctx.fill(); }
-    ctx.fillStyle = '#8A1E2E'; ctx.fillRect(0, 0, W, 24);
-    // stage + spotlight
-    ctx.fillStyle = '#8F5A39'; ctx.fillRect(0, H * .62, W, 18); ctx.fillStyle = '#6B4229'; ctx.fillRect(0, H * .62 + 18, W, 10);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(W / 2, H * .62, 10, W / 2, H * .62, W * .3); gr.addColorStop(0, 'rgba(255,240,180,.45)'); gr.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
-    // judges' table
-    ctx.fillStyle = '#23213D'; ctx.fillRect(0, H * .8, W, H);
-    const R = contest.run;
-    JUDGES.forEach((j, i) => {
-      const x = W * (.25 + i * .25), y = H * .97;
-      drawAnimal(ctx, x, y, { animal: j.a, color: j.c, scale: .5, stage: 2, time: time + i, mood: 80, clean: 100, happy: 80, breath: 0, bob: 0 });
-      if (R && R.shown > i) { rrect(ctx, x - 26, H * .66, 52, 40, 8, '#FFFFFF'); ctx.fillStyle = '#23213D'; ctx.font = '700 24px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(R.scores[i], x, H * .66 + 30); }
-    });
-    if (!R) {
-      const b = contestButton(); rrect(ctx, b.x, b.y, b.w, b.h, 22, '#F5C030'); ctx.fillStyle = '#23213D'; ctx.font = '700 20px Fredoka, Rubik, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('לעלות לבמה!', b.x + b.w / 2, b.y + 29);
-      if ($('sheet').hidden) hintRing(ctx, b.x + b.w / 2, b.y + b.h / 2, 60, time);
-    } else {
-      const t = nowS() - R.t0, shown = Math.min(3, Math.floor((t - .8) / .9) + 1);
-      if (shown > R.shown && shown >= 1) { R.shown = shown; sfx.pop(); }
-      if (R.shown >= 3 && !R.done) {
-        R.done = true; const total = R.scores.reduce((a, b) => a + b, 0);
-        R.medal = total >= 24 ? 'gold' : total >= 18 ? 'silver' : 'bronze';
-        const prize = { gold: 25, silver: 12, bronze: 5 }[R.medal]; state.coins += prize;
-        if (R.medal === 'gold') { const S = stats(); S.contestGold = (S.contestGold || 0) + 1; }
-        say({ gold: `מקום ראשון! ${total} נקודות. קיבלנו ${prize} מטבעות!`, silver: `מקום שני! ${total} נקודות. קיבלנו ${prize} מטבעות`, bronze: `${total} נקודות. אפשר ללבוש עוד בגדים וללמוד טריקים!` }[R.medal], 4000);
-        sfx.tada(); track('game'); update();
-        for (let i = 0; i < 30; i++) parts.push({ x: W / 2, y: H * .3, vx: (Math.random() - .5) * 300, vy: -Math.random() * 200, life: 1.4, type: 'spark', s: 5 });
+  // ---- music room: a piano; free play, or "repeat after me"
+  const music = { seq: null, pressed: -1, pressT: 0 };
+  const KEYS = ['#E8455A', '#F28C38', '#F5C030', '#3FB56A', '#4C9FE6', '#6C5CE7', '#C79BFF', '#FF8FB1'], SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
+  function pianoKeys() { const kw = Math.min(60, (W - 40) / 8), x0 = W / 2 - kw * 4; return KEYS.map((col, i) => ({ i, col, x: x0 + i * kw, y: H * .62, w: kw - 4, h: Math.min(150, H * .26) })); }
+  function playKey(i) { const a = audio(), b = ANIMALS[state.animal].base; if (a) animalNote(b * Math.pow(2, SCALE[i] / 12), a.currentTime, .3); music.pressed = i; music.pressT = nowS(); anim.singUntil = nowS() + .3; }
+  function drawMusic(time) {
+    ctx.fillStyle = '#2E3A6E'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 9; i++) musicNote(ctx, hash(i) * W, H * (.15 + hash(i + 4) * .35) + Math.sin(time + i) * 6, 14, 'rgba(255,255,255,.18)');
+    ctx.fillStyle = '#23213D'; ctx.fillRect(0, H * .58, W, H);
+    const S = music.seq;
+    for (const k of pianoKeys()) {
+      const lit = (music.pressed === k.i && nowS() - music.pressT < .3) || (S && S.showing && S.lit === k.i);
+      rrect(ctx, k.x, k.y + (lit ? 4 : 0), k.w, k.h, 10, lit ? '#FFFFFF' : k.col);
+      rrect(ctx, k.x + 4, k.y + k.h - 18 + (lit ? 4 : 0), k.w - 8, 10, 5, 'rgba(0,0,0,.15)');
+    }
+    // "repeat after me" button and status
+    const b = simonButton(); rrect(ctx, b.x, b.y, b.w, b.h, 20, S ? '#7ED9A0' : '#F5C030');
+    ctx.fillStyle = '#23213D'; ctx.textAlign = 'center'; ctx.font = '700 17px Fredoka, Rubik, sans-serif';
+    ctx.fillText(S ? (S.showing ? 'תקשיבו...' : `תורכם! (${S.pos}/${S.notes.length})`) : 'חזרו אחריי', b.x + b.w / 2, b.y + 28);
+    if (S && S.showing) { // play the sequence
+      const step = Math.floor((nowS() - S.t0) / .6);
+      if (step !== S.step) { S.step = step; if (step < S.notes.length) { S.lit = S.notes[step]; playKey(S.notes[step]); } else { S.lit = -1; S.showing = false; } }
+      if (nowS() - S.t0 - step * .6 > .35) S.lit = -1;
+    }
+    if (!S && $('sheet').hidden) hintRing(ctx, b.x + b.w - 14, b.y + b.h / 2, 30, time, 'rgba(255,214,102,.95)');
+  }
+  function simonButton() { return { x: W / 2 - 80, y: H * .18, w: 160, h: 42 }; }
+  function musicDown(x, y) {
+    const b = simonButton();
+    if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) { if (!music.seq) startSimon(3); return true; }
+    const k = pianoKeys().find(k => x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h); if (!k) return false;
+    playKey(k.i);
+    const S = music.seq;
+    if (S && !S.showing) {
+      if (S.notes[S.pos] === k.i) { S.pos++; if (S.pos >= S.notes.length) { const prize = S.notes.length; state.coins += prize; say(`נכון! +${prize} מטבעות. עוד אחד, ארוך יותר`, 1800); sfx.coin(); track('piano'); burst(W / 2, H * .4, 'note', 6); setTimeout(() => { if (music.seq === S) startSimon(S.notes.length + 1); }, 1200); update(); } }
+      else { say(`אופס! הגעתם ל-${S.notes.length - 1} צלילים`, 2200); music.seq = null; }
+    }
+    return true;
+  }
+  function startSimon(n) { const prev = music.seq ? music.seq.notes : []; const notes = prev.slice(0, n - 1); while (notes.length < n) notes.push(Math.floor(Math.random() * 8)); music.seq = { notes, pos: 0, showing: true, t0: nowS() + .5, step: -1, lit: -1 }; }
+
+  // ---- game room: memory pairs and hide and seek
+  const arcade = { mode: null, cards: [], open: [], found: 0, tries: 0, hide: null };
+  function arcadeButtons() { return [{ id: 'pairs', name: 'זוגות', x: W / 2 + 10, y: H * .2, w: 160, h: 46 }, { id: 'hide', name: 'מחבואים', x: W / 2 - 170, y: H * .2, w: 160, h: 46 }]; }
+  const PAIR_FOODS = ['apple', 'pizza', 'fish', 'carrot', 'cake', 'icecream'];
+  function cardRects() { const cols = 4, cw = Math.min(70, (W - 60) / 4.4), ch = cw * 1.2, x0 = W / 2 - (cols * (cw + 10) - 10) / 2, y0 = H * .34; return arcade.cards.map((c, i) => ({ i, x: x0 + (i % cols) * (cw + 10), y: y0 + Math.floor(i / cols) * (ch + 10), w: cw, h: ch })); }
+  function hideSpots() { return [.15, .38, .62, .85].map((fx, i) => ({ i, x: W * fx, y: H * .8 })); }
+  function drawArcade(time) {
+    ctx.fillStyle = '#FFE9C9'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(242,105,75,.12)'; for (let x = 0; x < W; x += 40) for (let y = 0; y < H; y += 40) if ((x + y) / 40 % 2) ctx.fillRect(x, y, 40, 40);
+    ctx.fillStyle = '#C98A57'; ctx.fillRect(0, H * .86, W, H);
+    ctx.textAlign = 'center'; ctx.font = '700 18px Fredoka, Rubik, sans-serif';
+    for (const b of arcadeButtons()) { const on = arcade.mode === b.id; rrect(ctx, b.x, b.y, b.w, b.h, 22, on ? '#F2694B' : '#FFFFFF'); ctx.fillStyle = on ? '#FFFFFF' : '#23213D'; ctx.fillText(b.name, b.x + b.w / 2, b.y + 30); }
+    if (arcade.mode === 'pairs') {
+      for (const r of cardRects()) {
+        const c = arcade.cards[r.i], up = c.done || arcade.open.includes(r.i);
+        rrect(ctx, r.x, r.y, r.w, r.h, 10, c.done ? '#C8F0D4' : up ? '#FFFFFF' : '#6C5CE7');
+        if (up) drawFood(ctx, c.food, r.x + r.w / 2, r.y + r.h / 2, 18); else star(ctx, r.x + r.w / 2, r.y + r.h / 2, 10, 'rgba(255,255,255,.6)');
       }
-      if (R.done) {
-        const col = { gold: '#F5C030', silver: '#C0C8D2', bronze: '#C98A57' }[R.medal];
-        ctx.save(); ctx.translate(W / 2 + 90, H * .32); poly(ctx, [[-16, -20], [16, -20], [11, 4], [-11, 4]], col); ctx.fillStyle = col; ctx.fillRect(-3, 4, 6, 8); ctx.fillRect(-12, 12, 24, 6); ctx.restore();
-        if (t > 4) contest.run = null;
+    } else if (arcade.mode === 'hide') {
+      const H2 = arcade.hide;
+      for (const s of hideSpots()) { // boxes and a curtain to hide behind
+        if (H2 && H2.peek === s.i && nowS() < H2.peekUntil) continue;
+        if (s.i % 2) { rrect(ctx, s.x - 50, s.y - 90, 100, 90, 8, '#B5503A'); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(s.x - 50, s.y - 60, 100, 6); }
+        else { ctx.fillStyle = '#4C9FE6'; ctx.beginPath(); ctx.moveTo(s.x - 55, s.y - 120); ctx.quadraticCurveTo(s.x - 30, s.y - 60, s.x - 50, s.y); ctx.lineTo(s.x + 50, s.y); ctx.quadraticCurveTo(s.x + 30, s.y - 60, s.x + 55, s.y - 120); ctx.fill(); }
       }
+      if (H2 && !H2.found && $('sheet').hidden && time % 3 < .2) { const s = hideSpots()[H2.spot]; ctx.fillStyle = state.color; ell(ctx, s.x + 40, s.y - 20, 8, 5); } // a tail peeks out sometimes
     }
   }
-  function contestButton() { return { x: W / 2 - 90, y: H * .16, w: 180, h: 46 }; }
-  function contestDown(x, y) {
-    if (contest.run) return true;
-    const b = contestButton(); if (!(x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)) return false;
-    if (state.energy < 10) { say('אני עייף מדי לתחרות', 1800); return true; }
-    const worn = Object.values(state.wear || {}).filter(Boolean).length, tricks = (state.tricks || []).length;
-    const base = 3 + worn * .9 + (state.clean > 70 ? 1 : 0) + (state.happy > 70 ? 1 : 0) + tricks * .5;
-    contest.run = { t0: nowS(), shown: 0, done: false, scores: JUDGES.map(() => Math.max(1, Math.min(10, Math.round(base + (Math.random() * 2 - 1))))) };
-    state.energy = clamp(state.energy - 5); if (tricks) doTrick(pick(state.tricks)); animalCall(); return true;
+  function arcadeDown(x, y) {
+    const b = arcadeButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
+    if (b) {
+      arcade.mode = b.id;
+      if (b.id === 'pairs') { const deck = [...PAIR_FOODS, ...PAIR_FOODS].map(food => ({ food, done: false })); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } arcade.cards = deck.slice(0, 12); arcade.open = []; arcade.found = 0; arcade.tries = 0; }
+      else { arcade.hide = { spot: Math.floor(Math.random() * 4), found: false, round: 1, peek: -1, peekUntil: 0 }; say('תספרו עד 3... מצאו אותי!', 1800); }
+      sfx.pop(); return true;
+    }
+    if (arcade.mode === 'pairs') {
+      const r = cardRects().find(r => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); if (!r) return false;
+      const c = arcade.cards[r.i]; if (c.done || arcade.open.includes(r.i) || arcade.open.length >= 2) return true;
+      arcade.open.push(r.i); sfx.pop();
+      if (arcade.open.length === 2) {
+        const [a, b2] = arcade.open; arcade.tries++;
+        if (arcade.cards[a].food === arcade.cards[b2].food) { arcade.cards[a].done = arcade.cards[b2].done = true; arcade.open = []; arcade.found++; sfx.coin();
+          if (arcade.cards.every(c => c.done)) { const prize = Math.max(4, 16 - arcade.tries); state.coins += prize; say(`מצאתם הכל ב-${arcade.tries} ניסיונות! +${prize} מטבעות`, 2600); sfx.tada(); track('memory'); track('game'); update(); arcade.mode = null; } }
+        else setTimeout(() => { arcade.open = []; }, 800);
+      }
+      return true;
+    }
+    if (arcade.mode === 'hide' && arcade.hide && !arcade.hide.found) {
+      const s = hideSpots().find(s => Math.abs(x - s.x) < 55 && y > s.y - 130 && y < s.y + 10); if (!s) return false;
+      const H2 = arcade.hide;
+      if (s.i === H2.spot) {
+        H2.found = true; H2.peek = s.i; H2.peekUntil = nowS() + 1.6; sfx.tada(); animalCall(); state.coins += 3; state.happy = clamp(state.happy + 6);
+        say(H2.round >= 3 ? 'מצאתם אותי 3 פעמים! +3 מטבעות' : 'מצאתם אותי! עוד סיבוב', 1800); track('hide');
+        if (H2.round < 3) setTimeout(() => { arcade.hide = { spot: Math.floor(Math.random() * 4), found: false, round: H2.round + 1, peek: -1, peekUntil: 0 }; }, 1700); else setTimeout(() => { arcade.mode = null; track('game'); }, 1700);
+        update();
+      } else { H2.peek = s.i; H2.peekUntil = nowS() + .8; say('לא כאן!', 900); }
+      return true;
+    }
+    return false;
+  }
+  function arcadePetSpot() { // where to draw the pet in the game room
+    if (arcade.mode === 'hide') { const H2 = arcade.hide; if (H2 && H2.found && nowS() < H2.peekUntil) { const s = hideSpots()[H2.spot]; return { x: s.x, y: s.y, show: true }; } return { show: false }; }
+    if (arcade.mode === 'pairs') return { x: Math.max(40, W * .08), y: H * .86, show: true };
+    return { x: W / 2, y: H * .86, show: true };
+  }
+
+  // ================= home fun: fetching the ball =================
+  // tap the ball you placed in the room: it flies, the pet runs to it and brings it back
+  function ballThrow(p) {
+    const b = decorBox(p);
+    anim.ball = { p, x: b.x, y: b.y - 14, vx: (Math.random() < .5 ? -1 : 1) * (220 + Math.random() * 120), vy: -420, landed: false, carry: false };
+    if (anim.ball.x < W * .3) anim.ball.vx = Math.abs(anim.ball.vx); if (anim.ball.x > W * .7) anim.ball.vx = -Math.abs(anim.ball.vx);
+    sfx.pop(); animalCall();
+  }
+  function ballUpdate(dt, footY) {
+    const B = anim.ball; if (!B) return null;
+    const floor = decorBox(B.p).y - 14;
+    if (!B.landed) { B.vy += 900 * dt; B.x += B.vx * dt; B.y += B.vy * dt; if (B.x < 20 || B.x > W - 20) B.vx *= -.7; if (B.y > floor) { B.y = floor; B.vy *= -.45; B.vx *= .7; if (Math.abs(B.vy) < 60) { B.landed = true; B.vy = 0; } } }
+    if (B.carry) { B.x = anim.petX; B.y = footY - 46 * growScale(ageDay()) * 1.3; }
+    ctx.fillStyle = '#E8455A'; circ(ctx, B.x, B.y, 14); ctx.fillStyle = '#FFFFFF'; ell(ctx, B.x - 3, B.y - 4, 5, 12, .4);
+    // the pet runs to the ball, picks it up and brings it back to where it was
+    if (B.landed && !B.carry && Math.abs(anim.petX - B.x) < 8) { B.carry = true; sfx.pop(); }
+    if (B.carry && Math.abs(anim.petX - decorBox(B.p).x) < 8) { anim.ball = null; state.happy = clamp(state.happy + 6); state.energy = clamp(state.energy - 2); say(pick(['הבאתי! עוד פעם!', 'תפסתי!', 'עוד! עוד!']), 1600); animalCall(); track('fetch'); update(); return null; }
+    return B.landed && !B.carry ? B.x : B.carry ? decorBox(B.p).x : null; // where the pet should walk
+  }
+
+  // ================= kitchen: cooking with vegetables from the garden =================
+  const RECIPES = [
+    { id: 'soup', name: 'מרק דלעת', needs: { pumpkin: 1, carrot: 1 }, hunger: 45, happy: 25 },
+    { id: 'salad', name: 'סלט', needs: { tomato: 1, carrot: 1 }, hunger: 35, happy: 20 },
+    { id: 'strawcake', name: 'עוגת תותים', needs: { strawberry: 2 }, hunger: 30, happy: 35 },
+    { id: 'sauce', name: 'פסטה ברוטב', needs: { tomato: 2 }, hunger: 50, happy: 20 },
+  ];
+  FOOD_ART.soup = c => { c.fillStyle = '#FFFFFF'; ell(c, 0, 4, 18, 9); c.fillStyle = '#F28C38'; ell(c, 0, 1, 15, 6); c.fillStyle = '#3E9C46'; circ(c, -4, 0, 2); circ(c, 5, 2, 2); c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -2, -12, 3, 6); ell(c, 5, -14, 2, 5); };
+  FOOD_ART.salad = c => { c.fillStyle = '#FFFFFF'; ell(c, 0, 4, 18, 9); for (const [x, y, col] of [[-8, 0, '#5DB04F'], [6, -1, '#7EE08A'], [0, -3, '#E2373F'], [-3, 2, '#F08A24'], [9, 2, '#E2373F']]) { c.fillStyle = col; circ(c, x, y, 4.5); } };
+  FOOD_ART.strawcake = c => { c.fillStyle = '#FFE0B5'; c.fillRect(-14, -4, 28, 16); c.fillStyle = '#FFFFFF'; c.fillRect(-14, -8, 28, 5); for (const x of [-8, 0, 8]) { c.fillStyle = '#E8344A'; circ(c, x, -11, 4); } };
+  FOOD_ART.sauce = c => { c.fillStyle = '#FFFFFF'; ell(c, 0, 4, 18, 9); c.fillStyle = '#F4D06F'; ell(c, 0, 1, 14, 6); c.fillStyle = '#D8432E'; ell(c, 1, 0, 9, 4); };
+  const canCook = R => Object.entries(R.needs).every(([k, n]) => (basket()[k] || 0) >= n);
+  function potRect(L) { return { x: L.fx + L.fw + 18, y: Math.max(80, L.fy + 24), w: 60, h: 40 }; }
+  function drawPot(c, L, time) {
+    const p = potRect(L); c.fillStyle = "#9A6A3E"; c.fillRect(p.x - 14, p.y + p.h, p.w + 28, 8); c.fillStyle = "#23213D"; c.textAlign = "center"; c.font = "700 13px Fredoka, Rubik, sans-serif"; c.fillText("לבשל", p.x + p.w / 2, p.y + p.h + 24);
+    c.fillStyle = '#5A5F6E'; rrect(c, p.x, p.y, p.w, p.h, 10, '#5A5F6E'); c.fillStyle = '#3E4250'; c.fillRect(p.x - 8, p.y + 8, 8, 6); c.fillRect(p.x + p.w, p.y + 8, 8, 6);
+    c.fillStyle = '#7A7F8E'; ell(c, p.x + p.w / 2, p.y, p.w / 2 + 4, 6);
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 3; i++) ell(c, p.x + 14 + i * 16, p.y - 10 - ((time * 20 + i * 9) % 20), 4, 7);
+  }
+  function openRecipes() {
+    menuGuardUntil = performance.now() + 600; kitchen.menu = true; sfx.pop();
+    const box = $('kItems'); box.innerHTML = '';
+    for (const R of RECIPES) {
+      const need = Object.entries(R.needs).map(([k, n]) => `${n} ${SEED_BY_ID[k].name}`).join(' + ');
+      box.append(itemButton(R.name, 0, c => drawFood(c, R.id, 36, 36, 30), () => {
+        if (!canCook(R)) return;
+        for (const [k, n] of Object.entries(R.needs)) basket()[k] -= n;
+        $('kMenu').hidden = true; kitchen.menu = false; const L = kitchen.L, P = potRect(L);
+        kitchen.food = { T: { id: R.id, name: R.name, price: 0, hunger: R.hunger, happy: R.happy }, x: P.x + P.w / 2, y: P.y, bites: 0, flying: true, t: 0, from: { x: P.x + P.w / 2, y: P.y } };
+        sfx.tada(); track('cook'); save();
+      }, { disabled: !canCook(R), priceText: need }));
+    }
+    $('kMenu').querySelector('h2').textContent = 'מה נבשל? (מירקות מהגינה)';
+    $('kMenu').hidden = false;
+  }
+
+  // ================= wardrobe: photo booth and saved outfits =================
+  function closetExtraButtons() { const w = Math.min(120, closetBox().x0 - 28); return [{ id: 'photo', name: 'צילום', x: 14, y: H * .2, w, h: 38 }, { id: 'outfits', name: 'תלבושות', x: 14, y: H * .2 + 46, w, h: 38 }]; }
+  function drawClosetExtras(time) {
+    ctx.textAlign = 'center'; ctx.font = '700 15px Fredoka, Rubik, sans-serif';
+    for (const b of closetExtraButtons()) { rrect(ctx, b.x, b.y, b.w, b.h, 19, '#FFFFFF'); ctx.fillStyle = '#23213D'; ctx.fillText(b.name, b.x + b.w / 2, b.y + 25); }
+    if (anim.flashUntil && nowS() < anim.flashUntil) { ctx.fillStyle = `rgba(255,255,255,${(anim.flashUntil - nowS()) / .4})`; ctx.fillRect(0, 0, W, H); }
+  }
+  function takePhoto() {
+    const cvs = document.createElement('canvas'); cvs.width = 180; cvs.height = 180; const c = cvs.getContext('2d');
+    const bg = c.createLinearGradient(0, 0, 0, 180); bg.addColorStop(0, '#FFD9A0'); bg.addColorStop(1, '#FF9EC4'); c.fillStyle = bg; c.fillRect(0, 0, 180, 180);
+    for (let i = 0; i < 8; i++) star(c, hash(i) * 180, hash(i + 3) * 70, 4, 'rgba(255,255,255,.7)');
+    drawAnimal(c, 90, 170, { animal: state.animal, color: state.color, scale: 1, stage: stageIdx(ageDay()), time: 0, mood: 95, clean: 100, happy: 100, wear: state.wear, breath: 0, bob: 0 });
+    const P = (state.photos = state.photos || []); P.unshift(cvs.toDataURL('image/jpeg', .72)); if (P.length > 12) P.length = 12;
+    anim.flashUntil = nowS() + .4; sfx.pop(); say('צילום! התמונה נשמרה באלבום', 2200); track('photo'); save();
+  }
+  function outfitsPanel(sh) {
+    sh.append(sheetHead('תלבושות שמורות'));
+    const O = (state.outfits = state.outfits || [null, null, null]);
+    const g = document.createElement('div'); g.className = 'items';
+    O.forEach((o, i) => {
+      g.append(itemButton(o ? `תלבושת ${i + 1}` : `מקום ${i + 1} ריק`, 0, c => drawAnimal(c, 36, 70, { animal: state.animal, color: state.color, scale: .4, stage: 2, time: 0, mood: 80, clean: 100, happy: 80, wear: o || {}, breath: 0, bob: 0 }),
+        () => { if (o) { state.wear = { hat: null, neck: null, glasses: null, body: null, back: null, feet: null, ...o }; say('החלפתי תלבושת!', 1500); sfx.pop(); update(); openSheet('outfits'); } }, { priceText: o ? 'ללבוש' : '—', disabled: !o }));
+    });
+    sh.append(g);
+    const row = document.createElement('div'); row.className = 'drive-btns';
+    O.forEach((o, i) => { const b = document.createElement('button'); b.className = 'close'; b.textContent = `לשמור במקום ${i + 1}`; b.onclick = () => { O[i] = { ...state.wear }; save(); sfx.coin(); openSheet('outfits'); }; row.append(b); });
+    sh.append(row);
+  }
+
+  // ================= weather, seasons, holidays, real day and night =================
+  const isNight = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
+  function season() { const m = new Date().getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; }
+  function weatherToday() {
+    let s = 7; for (const ch of new Date().toDateString()) s = (s * 31 + ch.charCodeAt(0)) % 9973;
+    const r = s % 100 / 100, se = season();
+    if (se === 'winter') return r < .35 ? 'rain' : r < .45 ? 'snow' : 'cloud';
+    if (se === 'autumn') return r < .2 ? 'rain' : 'leaves';
+    if (se === 'spring') return r < .15 ? 'rain' : 'flowers';
+    return 'sun';
+  }
+  const weatherFx = [];
+  function drawWeather(dt) {
+    const w = weatherToday(), want = { rain: 3, snow: 1, leaves: .4, flowers: .3, cloud: 0, sun: 0 }[w];
+    for (let n = 0; n < want * 60 * dt + (Math.random() < want * 60 * dt % 1 ? 1 : 0); n++) weatherFx.push({ x: Math.random() * (W + 100) - 50, y: -10, vx: w === 'rain' ? -40 : (Math.random() - .5) * 40, vy: w === 'rain' ? 520 : w === 'snow' ? 50 : 60, life: 8, k: w, r: Math.random() * 6 });
+    for (let i = weatherFx.length - 1; i >= 0; i--) {
+      const p = weatherFx[i]; p.x += (p.vx + (p.k === 'snow' || p.k === 'leaves' ? Math.sin(p.y * .03 + p.r) * 30 : 0)) * dt; p.y += p.vy * dt;
+      if (p.y > H + 10) { weatherFx.splice(i, 1); continue; }
+      if (p.k === 'rain') { ctx.strokeStyle = 'rgba(120,170,220,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 3, p.y + 12); ctx.stroke(); }
+      else if (p.k === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.95)'; circ(ctx, p.x, p.y, 3); }
+      else if (p.k === 'leaves') { ctx.fillStyle = ['#E8733A', '#D9A12A', '#C9504A'][Math.floor(p.r) % 3]; ell(ctx, p.x, p.y, 6, 3, p.y * .05); }
+      else if (p.k === 'flowers') { ctx.fillStyle = '#FFB0C4'; ell(ctx, p.x, p.y, 4, 2.5, p.y * .04); }
+    }
+    if (w === 'rain' || w === 'cloud') { ctx.fillStyle = 'rgba(60,70,90,.12)'; ctx.fillRect(0, 0, W, H); }
+    if (isNight()) { ctx.fillStyle = 'rgba(20,20,60,.28)'; ctx.fillRect(0, 0, W, H); }
+  }
+  // holidays (dates for the next couple of years)
+  const HOLIDAYS = [
+    ['hanukkah', 'חנוכה שמח!', '2026-12-04', '2026-12-12'], ['purim', 'פורים שמח!', '2027-03-22', '2027-03-24'], ['pesach', 'חג פסח שמח!', '2027-04-21', '2027-04-29'],
+    ['rosh', 'שנה טובה!', '2027-10-01', '2027-10-04'], ['hanukkah', 'חנוכה שמח!', '2027-12-24', '2028-01-01'], ['purim', 'פורים שמח!', '2028-03-11', '2028-03-13'],
+    ['pesach', 'חג פסח שמח!', '2028-04-10', '2028-04-18'], ['rosh', 'שנה טובה!', '2028-09-20', '2028-09-23'],
+  ];
+  function holidayToday() {
+    const d = new Date(), key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const h = HOLIDAYS.find(h => key >= h[2] && key <= h[3]); if (!h) return null;
+    const day = Math.round((new Date(key) - new Date(h[2])) / 86400000) + 1;
+    return { id: h[0], hello: h[1], day };
+  }
+  const HOLIDAY_FOOD = { hanukkah: ['donut', 'סופגנייה'], purim: ['hamantash', 'אוזן המן'], pesach: ['matzah', 'מצה'], rosh: ['apple', 'תפוח בדבש'] };
+  FOOD_ART.hamantash = c => { poly(c, [[0, -14], [14, 10], [-14, 10]], '#E2B36B'); poly(c, [[0, -6], [6, 5], [-6, 5]], '#5B3A22'); };
+  FOOD_ART.matzah = c => { c.fillStyle = '#F0D9A8'; c.fillRect(-15, -12, 30, 24); c.fillStyle = '#C9A266'; for (let x = -11; x < 14; x += 5) for (let y = -8; y < 10; y += 5) circ(c, x, y, 1); };
+  function drawHolidayHome(time) {
+    const h = holidayToday(); if (!h) return;
+    const R = room(), x = W * .5, y = R.wallY - 40;
+    if (h.id === 'hanukkah') { // a hanukkiah with today's candles
+      ctx.fillStyle = '#E8B830'; ctx.fillRect(x - 70, y + 20, 140, 6); ctx.fillRect(x - 4, y + 20, 8, 30); ctx.fillRect(x - 24, y + 46, 48, 6);
+      for (let i = 0; i < 9; i++) { const cx = x - 64 + i * 16, mid = i === 4, cy = mid ? y - 6 : y; ctx.fillStyle = '#E8B830'; ctx.fillRect(cx - 2, cy + 6, 4, y + 20 - cy - 6); const lit = mid || (i > 4 ? 8 - i : 7 - i) < h.day; if (lit) { rrect(ctx, cx - 3, cy - 14, 6, 18, 2, '#6FD3FF'); poly(ctx, [[cx - 3, cy - 14], [cx, cy - 24 - Math.sin(time * 12 + i) * 2], [cx + 3, cy - 14]], '#FFB347'); } }
+    } else if (h.id === 'purim') { for (let i = 0; i < 12; i++) { ctx.fillStyle = ['#FF8FB1', '#FFD166', '#6FD3FF', '#7EE08A'][i % 4]; ctx.fillRect((hash(i) * W + time * 20) % W, (hash(i + 5) * R.wallY + time * 30) % R.wallY, 5, 8); } rrect(ctx, x - 26, y - 14, 52, 26, 13, '#9B6BE0'); ctx.fillStyle = '#23213D'; ell(ctx, x - 11, y - 1, 6, 4); ell(ctx, x + 11, y - 1, 6, 4); }
+    else if (h.id === 'pesach') { ctx.fillStyle = '#FFFFFF'; ell(ctx, x, y + 30, 44, 10); drawFood(ctx, 'matzah', x, y + 14, 20); }
+    else if (h.id === 'rosh') { drawFood(ctx, 'apple', x - 20, y + 20, 16); rrect(ctx, x + 6, y + 10, 26, 28, 6, '#F5C030'); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x + 10, y + 14, 4, 18); }
+  }
+
+  // ================= mystery egg and the unicorn =================
+  const UNLOCK_KEY = 'my-pet-game-unlocks';
+  const unlocks = () => { try { return JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const saveUnlocks = u => { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(u)); } catch (e) {} };
+  function eggPos() { const R = room(); return { x: R.bx + R.bw * .55, y: R.g - 4 }; }
+  function maybeEgg() { if (state && !state.egg && !unlocks().unicorn && ageDay() >= 5) state.egg = { warm: 0, last: '' }; }
+  function drawEgg(time) {
+    const E = state.egg; if (!E || world !== 'home') return;
+    const p = eggPos(), wob = Math.sin(time * 3) * .08 * (E.warm + 1);
+    ctx.fillStyle = '#C9A05A'; ell(ctx, p.x, p.y, 26, 8);
+    ctx.save(); ctx.translate(p.x, p.y - 6); ctx.rotate(wob);
+    ctx.fillStyle = '#FFF4FA'; ell(ctx, 0, -18, 15, 20);
+    for (const [dx, dy, col] of [[-6, -26, '#FF8FB1'], [5, -14, '#C79BFF'], [-2, -6, '#6FD3FF'], [7, -28, '#FFD166']]) { ctx.fillStyle = col; circ(ctx, dx, dy, 3); }
+    if (E.warm) { ctx.strokeStyle = '#B9A0C8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(-3, -16); ctx.lineTo(2, -22); if (E.warm > 1) ctx.lineTo(9, -17); ctx.stroke(); }
+    ctx.restore();
+    if (E.last !== new Date().toDateString() && $('sheet').hidden && !anim.decorMode) hintRing(ctx, p.x, p.y - 22, 30, time, 'rgba(199,155,255,.95)');
+  }
+  function eggDown(x, y) {
+    const E = state.egg; if (!E || world !== 'home') return false;
+    const p = eggPos(); if (Math.hypot(x - p.x, y - (p.y - 22)) > 30) return false;
+    const today2 = new Date().toDateString();
+    if (E.last === today2) { say('הביצה כבר חמה היום. נחמם אותה שוב מחר!', 2200); return true; }
+    E.warm++; E.last = today2; sfx.pop(); burst(p.x, p.y - 30, 'heart', 5);
+    if (E.warm >= 3) {
+      const u = unlocks(); u.unicorn = true; saveUnlocks(u); state.egg = null;
+      burst(p.x, p.y - 30, 'spark', 30); sfx.tada(); toast('בקעה חד-קרן! 🦄'); say('הביצה בקעה! חד-קרן חדשה מחכה לכם ב"החלפת חיה"', 4500); track('unicorn');
+    } else say(`חיממתם את הביצה (${E.warm}/3). חוזרים מחר!`, 2400);
+    save(); return true;
+  }
+  // the unicorn: same body shape as the others, with a golden horn and a rainbow mane and tail
+  function drawUnicorn(c, u, t, o, col, dark, light, hs) {
+    const hr = .74 * u * hs, hy = -1.55 * u - hr * .55, rainbow = ['#FF8FB1', '#FFD166', '#7EE08A', '#6FD3FF', '#C79BFF'];
+    c.lineCap = 'round';
+    rainbow.forEach((rc, i) => { c.strokeStyle = rc; c.lineWidth = u * .09; c.beginPath(); c.moveTo(u * .5, -u * (.5 - i * .05)); c.quadraticCurveTo(u * 1.25, -u * (.4 - i * .06) + Math.sin(t * 2 + i) * 3, u * 1.05, -u * (1.15 - i * .07)); c.stroke(); });
+    c.fillStyle = col; ell(c, 0, -u * .72, u * .7, u * .7);
+    c.fillStyle = light; ell(c, 0, -u * .6, u * .42, u * .45);
+    c.fillStyle = shade(o.color, -12); ell(c, -u * .36, -u * .07, u * .24, u * .13); ell(c, u * .36, -u * .07, u * .24, u * .13);
+    c.fillStyle = '#B9A0C8'; for (const k of [-1, 1]) ell(c, k * u * .36, -u * .03, u * .2, u * .07);
+    for (const k of [-1, 1]) poly(c, [[k * hr * .55, hy - hr * .6], [k * hr * .78, hy - hr * 1.12], [k * hr * .28, hy - hr * .8]], col);
+    c.fillStyle = col; ell(c, 0, hy, hr * 1.06, hr * .96);
+    c.fillStyle = light; ell(c, 0, hy + hr * .38, hr * .44, hr * .3);
+    rainbow.forEach((rc, i) => { c.fillStyle = rc; ell(c, -hr * (.55 + i * .1), hy - hr * (.62 - i * .22), hr * .2, hr * .14, -.6); });
+    // golden horn
+    poly(c, [[-hr * .14, hy - hr * .78], [hr * .14, hy - hr * .78], [0, hy - hr * 1.65]], '#F5C030');
+    c.strokeStyle = '#E8A90C'; c.lineWidth = 2; for (let i = 1; i < 4; i++) { const yy = hy - hr * (.78 + i * .2); c.beginPath(); c.moveTo(-hr * .12 * (1 - i * .22), yy); c.lineTo(hr * .12 * (1 - i * .22), yy - hr * .06); c.stroke(); }
+    if (Math.sin(t * 2) > .6) star(c, hr * .2, hy - hr * 1.6, 4, '#FFFFFF');
+    return { a: 'unicorn', hr, hy, ex: hr * .38, ey: hy - hr * .1, my: hy + hr * .44, top: hy - hr * .92, neck: hy + hr * .92, col, dark };
+  }
+
+  // once a day: holiday greeting and gift, and the mystery egg shows up
+  function dailyExtras() {
+    if (!state) return; maybeEgg();
+    const h = holidayToday(), key = h ? h.id + new Date().getFullYear() + '-' + h.day : '';
+    if (h && state.holidaySeen !== key) { state.holidaySeen = key; state.coins += 10; setTimeout(() => toast(h.hello + ' מתנת חג: 10 מטבעות'), 900); save(); }
+  }
+
+  // ================= levels =================
+  const XP_PER_ACTION = 5;
+  const levelOf = xp => Math.floor(Math.sqrt((xp || 0) / 60)) + 1;
+  function addXp(n) {
+    const before = levelOf(state.xp); state.xp = (state.xp || 0) + n; const after = levelOf(state.xp);
+    if (after > before) { const prize = after * 10; state.coins += prize; toast(`עליתם לרמה ${after}! +${prize} מטבעות`); sfx.tada(); burst(W / 2, H * .4, 'spark', 24); }
   }
 
   // taps on the map and the places
@@ -3919,7 +4256,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (world === 'market') return marketDown(x, y);
     if (world === 'school') return schoolDown(x, y);
     if (world === 'beach') return beachDown(x, y);
-    if (world === 'contest') return contestDown(x, y);
+    if (world === 'music') return musicDown(x, y);
+    if (world === 'arcade') return arcadeDown(x, y);
     return false;
   }
 
@@ -4097,15 +4435,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       nextBlink -= dt; if (nextBlink <= 0) { blinkT = .14; nextBlink = 2.5 + Math.random() * 3; } blinkT -= dt;
       ctx.clearRect(0, 0, W, H);
       const d = ageDay(), base = growScale(d), m = mood(), t = nowS();
-      let R = null, PX = W / 2, footY = groundY(), sc = base, inBed = false, walking = false;
+      let R = null, PX = W / 2, footY = groundY(), sc = base, inBed = false, walking = false, hidePet = false;
       if (world === 'home') {
         // walk to the bed when sleeping, back to the rug when awake
-        R = room(); const target = state.sleeping ? R.bedSpot : R.home;
+        R = room(); const target = state.sleeping ? R.bedSpot : (anim.ballTarget ?? R.home);
         if (anim.petX == null || anim.petX > W || anim.petX < 0) anim.petX = target;
         const dxw = target - anim.petX; walking = Math.abs(dxw) > 1.5 && !anim.drag && anim.fallY == null;
         if (walking) anim.petX += Math.sign(dxw) * Math.min(Math.abs(dxw), dt * 160);
         inBed = state.sleeping && !walking; PX = anim.petX;
-        drawScene(time, inBed);
+        drawScene(time, inBed); drawHolidayHome(time); drawEgg(time); anim.ballTarget = ballUpdate(dt, groundY());
         footY = inBed ? R.bedTop + 46 * sc * .35 : groundY();
       } else if (world === 'talk') { drawTalkWorld(time); sc = base * 1.7; footY = H * .74; }
       else if (world === 'closet') { drawCloset(time); sc = base * 1.25; PX = W * .24; footY = H * .87; }
@@ -4115,8 +4453,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       else if (world === 'garden') { drawGarden(time); sc = base * 1.05; PX = Math.max(50, W * .12); footY = H * .5; }
       else if (world === 'market') { drawMarket(time, dt); sc = base * .95; PX = W * .3; footY = H * .72; }
       else if (world === 'school') { drawSchool(time); sc = base * 1.15; footY = H * .9; }
-      else if (world === 'beach') { drawBeach(time, dt); sc = base * 1.1; PX = W * .42; footY = H * .78; }
-      else if (world === 'contest') { drawContest(time); sc = base * 1.15; footY = H * .62; }
+      else if (world === 'beach') { drawBeach(time, dt); sc = base * 1.1; PX = beach.px; footY = beach.py; }
+      else if (world === 'music') { drawMusic(time); sc = base * 1.05; PX = W * .5; footY = H * .56; }
+      else if (world === 'arcade') { drawArcade(time); const AS = arcadePetSpot(); sc = base; PX = AS.x ?? W / 2; footY = AS.y ?? H * .86; hidePet = !AS.show; }
       const TR = trickFx(t);
       // ---- picked up with the mouse/finger, or falling back down
       const floorY = footY, D = anim.drag;
@@ -4150,7 +4489,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       const breath = reduce ? 0 : Math.sin(time * (inBed ? 1.3 : 2.6)) * .03 + anim.squish * Math.sin(time * 30) * .07;
       const u = 46 * sc;
       const yuck = clinic && t < clinic.yuckUntil;
-      if (world !== 'map') drawAnimal(ctx, PX + TR.dx, footY, {
+      if (world !== 'map' && !hidePet) drawAnimal(ctx, PX + TR.dx, footY, {
         animal: state.animal, color: state.color, scale: sc, stage: stageIdx(d), time, mood: yuck || nausea ? 20 : m,
         sleeping: inBed, sick: sick() || yuck || nausea, clean: bathing ? 100 : state.clean, happy: state.happy,
         talking, talkOpen, eating: eating || (!!D && !nausea && !dizzy), singing, listening, dizzy, lifted, tilt: tilt + TR.tilt,
@@ -4162,6 +4501,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (inBed) { drawBlanket(R, u); drawNight(R); }
       if (world === 'clinic' && clinic) drawClinicFront(time, dt, PX, footY, sc);
       if (world === 'market') drawMarketFront(time);
+      if (world === 'beach') drawBeachFront(time);
+      if (world === 'closet') drawClosetExtras(time);
+      if (['yard', 'garden', 'beach', 'map', 'school', 'market'].includes(world)) drawWeather(dt);
+      if (world === 'home' && isNight() && !inBed) { ctx.fillStyle = 'rgba(30,30,80,.12)'; ctx.fillRect(0, 0, W, H); }
       if (bathing && Math.random() < .5) { parts.push({ x: PX + (Math.random() - .5) * u * 2, y: groundY() - Math.random() * u * 2.4, vx: (Math.random() - .5) * 30, vy: -30 - Math.random() * 40, life: 1, type: 'bubble', s: 3 + Math.random() * 5 }); parts.push({ x: PX + (Math.random() - .5) * u * 2.2, y: groundY() - u * 3.4, vx: 0, vy: 260, life: .5, type: 'drop', s: 3 }); }
       if (singing && Math.random() < .06) parts.push({ x: PX + u * .9, y: footY - u * 2.4, vx: 30 + Math.random() * 20, vy: -40, life: 1, type: 'note', s: 10 });
       if (inBed && Math.random() < .015) parts.push({ x: PX + u * .7, y: footY - u * 2.6, vx: 15, vy: -25, life: 1, type: 'z', s: 15 });

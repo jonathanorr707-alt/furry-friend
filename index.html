@@ -353,6 +353,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 .draw-bar .tool.done { background: #3FB56A; color: #FFFFFF; }
 .letter { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 8px 6px; text-align: center; }
 .letter canvas { width: 120px; height: 120px; }
+.letter.story canvas { width: 100%; max-width: 460px; height: auto; border-radius: 16px; }
 .letter p { margin: 0; font-size: 1.15rem; line-height: 1.55; background: #FFF6E0; border-radius: 16px; padding: 12px 16px; color: #23213D; }
 
 /* panda bamboo jump game */
@@ -1884,6 +1885,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     } else if (kind === 'outfits') { outfitsPanel(sh);
     } else if (kind === 'adopt') { adoptPanel(sh);
     } else if (kind === 'letter') { letterPanel(sh);
+    } else if (kind === 'story') { storyPanel(sh);
     } else if (kind === 'album') { albumPanel(sh);
     } else if (kind === 'seeds') { seedsPanel(sh, slot);
     } else if (kind === 'profile') {
@@ -1991,6 +1993,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     }
     if (world === 'home') {
       if (letterDown(x, y)) return;
+      if (dreidelDown(x, y)) return;
+      if (storyBookDown(x, y)) return;
       if (giftReady() && Math.hypot(x - giftPos().x, y - giftPos().y) < 38) {
         const n = 10 + Math.floor(Math.random() * 11);
         state.coins += n; state.lastGift = today(); state.happy = clamp(state.happy + 5);
@@ -2010,6 +2014,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       const sec = closetSections().find(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h);
       if (sec) { sfx.pop(); menuGuardUntil = performance.now() + 600; openSheet('shop', sec.slot); return; }
     } else if (world === 'yard') {
+      if (snowDown(x, y)) return;
       const Y = yardLayout();
       if (Math.hypot(x - Y.sign.x, y - Y.sign.y) < 55) { startStarGame(); return; }
       if (Math.hypot(x - Y.bucket.x, y - (Y.bucket.y - 30)) < 50) { if (canPlay()) { closeSheet(); openFish(); } return; }
@@ -3235,6 +3240,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     ctx.fillStyle = '#84C080'; for (let x = 12; x < W; x += 37) ell(ctx, x, g + 16 + (x % 3) * 5, 6, 3);
     for (let x = 30; x < W; x += 83) { ctx.fillStyle = x % 2 ? '#FF8FB1' : '#FFFFFF'; circ(ctx, x, g + 26, 4); ctx.fillStyle = '#FFD166'; circ(ctx, x, g + 26, 1.6); }
     }
+    drawSnowYard(time);
     if (game) return;
     // star-game sign
     const Y = yardLayout();
@@ -3665,6 +3671,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     ['trick5', 'כל הטריקים', S => S.trick >= 5, ['book'], '#3FB56A'],
     ['shell25', 'אספן צדפים', S => S.shell >= 25, ['shell'], '#FFD9A0'],
     ['daily3', 'מתמיד', S => S.daily >= 3, ['check'], '#7ED9A0'],
+    ['gimel', 'אלוף הסביבון', S => S.gimel >= 1, ['dreidel'], '#8ECDF5'],
+    ['story3', 'חובב סיפורים', S => S.story >= 3, ['book'], '#B79CF0'],
+    ['snowman', 'בונה שלג', S => S.snowman >= 1, ['snowman'], '#BFE3F5'],
   ].map(([id, name, test, icon, col]) => ({ id, name, test, icon, col }));
   function checkStickers() {
     const S = stats(), got = (state.stickers = state.stickers || {});
@@ -3690,6 +3699,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     else if (k === 'sofa') { rrect(c, -14, -10, 28, 12, 4, '#E8735A'); rrect(c, -16, 0, 32, 10, 4, '#D9634A'); }
     else if (k === 'book') { rrect(c, -12, -12, 24, 24, 3, '#3FB56A'); c.fillStyle = '#FFFFFF'; c.fillRect(-8, -6, 16, 2); c.fillRect(-8, 0, 16, 2); }
     else if (k === 'trophy') { poly(c, [[-10, -12], [10, -12], [7, 2], [-7, 2]], '#F5C030'); c.fillStyle = '#E8A90C'; c.fillRect(-2, 2, 4, 6); c.fillRect(-8, 8, 16, 4); }
+    else if (k === 'dreidel') paintDreidel(c, 0, 14, .62, 'ג', 0);
+    else if (k === 'snowman') { c.fillStyle = '#FFFFFF'; circ(c, 0, 8, 10); circ(c, 0, -8, 7); c.fillStyle = '#23213D'; circ(c, -2.5, -9, 1.3); circ(c, 2.5, -9, 1.3); poly(c, [[0, -7], [0, -5], [7, -6]], '#F28C38'); c.fillRect(-7, -16, 14, 3); c.fillRect(-4.5, -24, 9, 9); }
     else if (k === 'check') { c.strokeStyle = '#3AA866'; c.lineWidth = 4; c.beginPath(); c.moveTo(-10, 0); c.lineTo(-3, 8); c.lineTo(11, -9); c.stroke(); }
     c.restore();
   }
@@ -4258,7 +4269,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function weatherToday() {
     let s = 7; for (const ch of new Date().toDateString()) s = (s * 31 + ch.charCodeAt(0)) % 9973;
     const r = s % 100 / 100, se = season();
-    if (se === 'winter') return r < .35 ? 'rain' : r < .45 ? 'snow' : 'cloud';
+    if (se === 'winter') return r < .25 ? 'rain' : r < .6 ? 'snow' : 'cloud'; // more snowy days, for the snowman
     if (se === 'autumn') return r < .2 ? 'rain' : 'leaves';
     if (se === 'spring') return r < .15 ? 'rain' : 'flowers';
     return 'sun';
@@ -4358,7 +4369,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   // Things the whole house shares (coins, room, garden, album...) always sit on the pet you play with,
   // and move over when you pick another pet.
   const HOUSE_MAX = 3, ADOPT_PRICE = 500;
-  const SHARED = ['coins', 'owned', 'decor', 'basket', 'garden', 'photos', 'outfits', 'xp', 'stats', 'stickers', 'daily', 'egg', 'holidaySeen', 'lastGift', 'house', 'muted', 'lastLetter', 'streak', 'streakDay', 'drawings'];
+  const SHARED = ['coins', 'owned', 'decor', 'basket', 'garden', 'photos', 'outfits', 'xp', 'stats', 'stickers', 'daily', 'egg', 'holidaySeen', 'lastGift', 'house', 'muted', 'lastLetter', 'streak', 'streakDay', 'drawings', 'dreidelDay', 'dreidelSpins', 'storyDay', 'snowman'];
   const familyOf = a => (ANIMALS[a] && ANIMALS[a].family) || 'home'; // which set of worlds the animal lives in
   const house = () => (state.house = state.house || { mates: [] });
   const mates = () => (state ? house().mates : []);
@@ -5593,6 +5604,226 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     say(pick(['וואו! איזה ציור יפה! אני תולה אותו בבית!', 'אני הכי אוהב את הצבעים! זה הולך לקיר בבית!', 'יצירת אמנות! תלינו אותה בבית 🖼️']), 4000);
   }
 
+  // ================= winter and Hanukkah: the dreidel, a bedtime story, a snowman =================
+
+  // ---- 1. Hanukkah dreidel: at home during Hanukkah, tap it and it spins (5 spins a day)
+  const DREIDEL_SPINS = 5;
+  const DREIDEL = [['נ', 0], ['ג', 20], ['ה', 10], ['פ', 1]]; // letter, coins
+  var dreidel = null;
+  const dreidelReady = () => !!state && world === 'home' && !anim.decorMode && (holidayToday() || {}).id === 'hanukkah';
+  const dreidelPos = () => { const R = room(); return { x: Math.min(W - 70, R.bx + R.bw / 2 + 78), y: R.g + 16 }; };
+  const spinsToday = () => (state.dreidelDay === today() ? state.dreidelSpins || 0 : 0);
+  function paintDreidel(c, x, y, s, letter, tilt, squash = 1) {
+    c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s * squash, s);
+    rrect(c, -3, -50, 6, 16, 3, '#C98A2A');                       // handle
+    rrect(c, -17, -37, 34, 31, 6, '#3F7FD9');                     // body
+    poly(c, [[-17, -8], [17, -8], [0, 0]], '#3F7FD9');            // point
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(-13, -33, 5, 22);
+    c.fillStyle = '#FFD166'; c.fillRect(-17, -37, 34, 4);
+    c.fillStyle = '#FFFFFF'; c.font = '700 22px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(letter, 0, -20);
+    c.restore();
+  }
+  function drawDreidel(dt, time) {
+    if (!dreidelReady()) { dreidel = null; return; }
+    const p = dreidelPos(), D = dreidel;
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ell(ctx, p.x, p.y + 2, 20, 5);
+    if (!D) {
+      paintDreidel(ctx, p.x, p.y, 1, 'ג', Math.sin(time * 2) * .05);
+      if (spinsToday() < DREIDEL_SPINS && $('sheet').hidden) hintRing(ctx, p.x, p.y - 24, 38, time, 'rgba(76,159,230,.95)');
+      return;
+    }
+    const t = nowS() - D.t0, DUR = 2.6;
+    if (t < DUR) { // spinning: fast at first, then slower and wobblier
+      const k = 1 - t / DUR; D.ph += dt * (20 * k + 2);
+      const letter = DREIDEL[Math.floor(D.ph) % 4][0];
+      paintDreidel(ctx, p.x + Math.sin(D.ph * 2.1) * 6 * (1 - k), p.y, 1, letter, Math.sin(time * 18) * .25 * (1 - k), .55 + .45 * Math.abs(Math.cos(D.ph * Math.PI)));
+      if (Math.random() < .3 * k) burst(p.x, p.y - 20, 'spark', 1);
+    } else { // fallen over, showing the result
+      const fall = Math.min(1, (t - DUR) / .3);
+      paintDreidel(ctx, p.x, p.y, 1, DREIDEL[D.res][0], fall * 1.05);
+      if (!D.done) { D.done = true; dreidelResult(D); }
+      if (t > DUR + 2.4) dreidel = null;
+    }
+  }
+  function dreidelResult(D) {
+    const [l, n] = DREIDEL[D.res], p = dreidelPos();
+    state.coins += n; track('dreidel'); if (l === 'ג') track('gimel');
+    say({ 'נ': 'נ\'! נס! הפעם בלי מטבעות. עוד סיבוב?', 'ג': 'ג\'! גדול! קיבלנו 20 מטבעות! 🎉', 'ה': 'ה\'! היה! 10 מטבעות!', 'פ': 'פ\'! פה! מטבע אחד' }[l], 3000);
+    if (n) { sfx.coin(); burst(p.x, p.y - 30, 'spark', n >= 20 ? 24 : 10); }
+    if (l === 'ג') { sfx.tada(); animalCall(); state.happy = clamp(state.happy + 6); }
+    const left = DREIDEL_SPINS - spinsToday();
+    if (!left) setTimeout(() => toast('הסביבון נח עד מחר 🕎'), 3200);
+    update();
+  }
+  function dreidelDown(x, y) {
+    if (!dreidelReady()) return false;
+    const p = dreidelPos(); if (Math.hypot(x - p.x, y - (p.y - 24)) > 40) return false;
+    if (dreidel) return true;
+    const n = spinsToday();
+    if (n >= DREIDEL_SPINS) { say('הסביבון עייף להיום. נסובב שוב מחר! 🕎', 2400); return true; }
+    state.dreidelDay = today(); state.dreidelSpins = n + 1;
+    dreidel = { t0: nowS(), ph: 0, res: Math.floor(Math.random() * 4), done: false };
+    sfx.pop(); say(pick(['סביבון סוב סוב סוב!', 'נראה מה ייצא...', 'הוא מסתובב!']), 1800);
+    if (!state.sleeping) { const w = walker(state); w.tx = Math.min(W - 40, p.x + 70); w.wait = 5; } // the pet comes to watch
+    return true;
+  }
+
+  // ---- 2. a bedtime story: pick a hero, a place and a thing (pictures only), the story is read aloud and the pet falls asleep
+  var story = null;
+  const STORY_HEROES = ['cat', 'dog', 'rabbit', 'parrot', 'dragon', 'dino', 'panda', 'monkey', 'elephant', 'croc', 'tiger'];
+  const STORY_PLACES = [
+    ['sea', 'ים', 'על שפת הים', 'דג קטן שחה אליו ואמר: "בוא נהיה חברים!"'],
+    ['forest', 'יער', 'ביער ירוק וגדול', 'ינשוף חכם נופף לו מהעץ ואמר: "הו-הו, איזה יופי!"'],
+    ['moon', 'ירח', 'על הירח', 'הכוכבים נצצו סביבו כמו מנורות קטנות.'],
+    ['castle', 'טירה', 'בטירה גבוהה', 'בטירה חיכתה לו מסיבה גדולה, עם מוזיקה ועוגות.'],
+    ['desert', 'מדבר', 'במדבר החם', 'גמל טוב לב הסיע אותו על הדבשת שלו.'],
+    ['snow', 'שלג', 'בארץ השלג', 'פינגווין קטן החליק איתו על הקרח. ווווש!'],
+  ];
+  const STORY_THINGS = [
+    ['umbrella', 'מטרייה', 'מטרייה צבעונית', 'הוא פתח את המטרייה, והרוח הרימה אותו גבוה גבוה לשמיים!'],
+    ['balloon', 'בלון', 'בלון אדום', 'הוא החזיק חזק בבלון, ועף מעל העננים!'],
+    ['cake', 'עוגה', 'עוגה ענקית', 'הוא חילק את העוגה לכל החברים, וכולם צחקו ושרו.'],
+    ['key', 'מפתח', 'מפתח זהב', 'המפתח פתח דלת סודית, ומאחוריה היה חדר מלא צעצועים!'],
+    ['ball', 'כדור', 'כדור קופצני', 'הוא זרק את הכדור, והכדור קפץ וקפץ עד הכוכבים!'],
+    ['crown', 'כתר', 'כתר נוצץ', 'הוא שם את הכתר על הראש, וכולם קראו לו: "המלך של הלילה!"'],
+  ];
+  const storyBookPos = () => { const R = room(); return { x: R.bx + R.bw / 2 + 22, y: R.g + 20 }; };
+  function paintBook(c, x, y, s, open) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    if (open) { poly(c, [[-22, -4], [0, 0], [0, -22], [-22, -26]], '#FFFFFF'); poly(c, [[22, -4], [0, 0], [0, -22], [22, -26]], '#F4F1EA'); c.strokeStyle = '#C9C2B4'; c.lineWidth = 1.5; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-18, -20 + i * 5); c.lineTo(-4, -18 + i * 5); c.moveTo(4, -18 + i * 5); c.lineTo(18, -20 + i * 5); c.stroke(); } }
+    else { rrect(c, -18, -12, 36, 12, 3, '#6C5CE7'); c.fillStyle = '#FFFFFF'; c.fillRect(-15, -4, 30, 3); star(c, 0, -8, 4, '#FFD166'); }
+    c.restore();
+  }
+  function drawStoryBook(time) {
+    if (!state || world !== 'home' || anim.decorMode) return;
+    const p = storyBookPos(), want = isNight() && state.storyDay !== today();
+    paintBook(ctx, p.x, p.y, 1, false);
+    if (want && $('sheet').hidden) { hintRing(ctx, p.x, p.y - 6, 30, time, 'rgba(108,92,231,.95)'); if (Math.sin(time * 2) > .97) star(ctx, p.x + 16, p.y - 22, 4, '#FFD166'); }
+  }
+  function storyBookDown(x, y) {
+    if (!state || world !== 'home' || anim.decorMode) return false;
+    const p = storyBookPos(); if (Math.hypot(x - p.x, y - (p.y - 6)) > 32) return false;
+    const others = STORY_HEROES.filter(id => id !== state.animal).sort(() => Math.random() - .5).slice(0, 5);
+    story = { step: 0, heroes: [state.animal, ...others], hero: null, place: null, thing: null, playing: false };
+    sfx.pop(); menuGuardUntil = performance.now() + 600; openSheet('story');
+    if (!state.sleeping) say('יש! סיפור! מי יהיה הגיבור?', 2400);
+    return true;
+  }
+  function paintPlace(c, id, x, y, w, h) {
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    const sky = (a, b) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x, y, w, h); };
+    const g = y + h * .72;
+    if (id === 'sea') { sky('#8FD3F4', '#E4F6FF'); c.fillStyle = '#FFE48A'; circ(c, x + w * .8, y + h * .25, h * .12); c.fillStyle = '#3E9FD8'; c.fillRect(x, y + h * .55, w, h * .2); c.fillStyle = '#F5DFA6'; c.fillRect(x, g, w, h); c.fillStyle = '#FFFFFF'; for (let i = 0; i < 4; i++) ell(c, x + w * (.15 + i * .25), y + h * .56, w * .06, h * .015); }
+    else if (id === 'forest') { sky('#BDE8C8', '#EAF7E4'); for (let i = 0; i < 5; i++) { const tx = x + w * (.08 + i * .22); c.fillStyle = '#8A5A3B'; c.fillRect(tx - w * .015, g - h * .25, w * .03, h * .25); c.fillStyle = i % 2 ? '#3FA34D' : '#5DBB63'; circ(c, tx, g - h * .32, h * .16); } c.fillStyle = '#7CC36A'; c.fillRect(x, g, w, h); }
+    else if (id === 'moon') { sky('#1E2A5A', '#3A4A8A'); for (let i = 0; i < 14; i++) star(c, x + hash(i) * w, y + hash(i + 9) * h * .6, h * .025, '#FFF4C2'); c.fillStyle = '#C9CDD8'; c.fillRect(x, g, w, h); c.fillStyle = '#AEB3C2'; for (let i = 0; i < 4; i++) ell(c, x + w * (.12 + i * .26), g + h * .1, w * .05, h * .03); c.fillStyle = '#8ECDF5'; circ(c, x + w * .82, y + h * .22, h * .1); }
+    else if (id === 'castle') { sky('#FFC4DD', '#FFE9F2'); const cx = x + w * .72; c.fillStyle = '#E8E0F4'; c.fillRect(cx - w * .14, g - h * .4, w * .28, h * .4); for (const k of [-1, 1]) { c.fillRect(cx + k * w * .14 - w * .04, g - h * .55, w * .08, h * .55); poly(c, [[cx + k * w * .14 - w * .05, g - h * .55], [cx + k * w * .14, g - h * .72], [cx + k * w * .14 + w * .05, g - h * .55]], '#9B6BE0'); } c.fillStyle = '#9A6644'; c.fillRect(cx - w * .03, g - h * .14, w * .06, h * .14); c.fillStyle = '#9DD39A'; c.fillRect(x, g, w, h); }
+    else if (id === 'desert') { sky('#FFD9A0', '#FFF2D6'); c.fillStyle = '#FFE48A'; circ(c, x + w * .78, y + h * .24, h * .13); c.fillStyle = '#E8B86A'; ell(c, x + w * .25, g + h * .05, w * .4, h * .16); c.fillStyle = '#F2C97E'; ell(c, x + w * .75, g + h * .08, w * .45, h * .16); c.fillRect(x, g + h * .06, w, h); c.fillStyle = '#5DAA5A'; c.fillRect(x + w * .12, g - h * .2, w * .025, h * .2); c.fillRect(x + w * .09, g - h * .14, w * .07, h * .025); }
+    else if (id === 'snow') { sky('#BFE3F5', '#EEF8FF'); c.fillStyle = '#FFFFFF'; c.fillRect(x, g, w, h); ell(c, x + w * .3, g, w * .35, h * .08); for (let i = 0; i < 10; i++) circ(c, x + hash(i + 3) * w, y + hash(i + 20) * h * .65, h * .018); c.fillStyle = '#E4F0F8'; poly(c, [[x + w * .55, g], [x + w * .72, g - h * .38], [x + w * .9, g]], '#DCEAF4'); }
+    c.restore();
+  }
+  function paintThing(c, id, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    if (id === 'umbrella') { const cols = ['#E8455A', '#FFD166', '#4C9FE6', '#7EE08A']; for (let i = 0; i < 4; i++) { c.fillStyle = cols[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 22, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4); c.fill(); } c.strokeStyle = '#5B3A22'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 24); c.arc(-5, 24, 5, 0, Math.PI); c.stroke(); }
+    else if (id === 'balloon') { c.strokeStyle = '#8A8A96'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, 10); c.quadraticCurveTo(6, 20, 0, 30); c.stroke(); c.fillStyle = '#E8455A'; ell(c, 0, -6, 15, 18); poly(c, [[-3, 12], [3, 12], [0, 8]], '#E8455A'); c.fillStyle = 'rgba(255,255,255,.5)'; ell(c, -5, -12, 4, 6, -.4); }
+    else if (id === 'cake') drawFood(c, 'cake', 0, 0, 26);
+    else if (id === 'key') { c.strokeStyle = '#E8B830'; c.lineWidth = 5; c.beginPath(); c.arc(-12, 0, 8, 0, 7); c.moveTo(-4, 0); c.lineTo(20, 0); c.moveTo(14, 0); c.lineTo(14, 8); c.moveTo(20, 0); c.lineTo(20, 7); c.stroke(); }
+    else if (id === 'ball') { c.fillStyle = '#FF6F91'; circ(c, 0, 0, 16); c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 16, -.6, .6); c.stroke(); c.beginPath(); c.arc(0, 0, 16, Math.PI - .6, Math.PI + .6); c.stroke(); c.fillStyle = '#FFD166'; circ(c, 0, 0, 5); }
+    else if (id === 'crown') { poly(c, [[-18, 10], [-18, -8], [-9, 1], [0, -14], [9, 1], [18, -8], [18, 10]], '#F5C030'); c.fillStyle = '#E2445C'; circ(c, 0, 3, 3.5); c.fillStyle = '#4C9FE6'; circ(c, -10, 5, 2.5); circ(c, 10, 5, 2.5); }
+    c.restore();
+  }
+  const heroColor = id => (id === state.animal ? state.color : ANIMALS[id].colors[0]);
+  function paintHero(c, id, x, y, s) {
+    const own = id === state.animal;
+    drawAnimal(c, x, y, { animal: id, color: heroColor(id), scale: s, stage: own ? stageIdx(ageDay()) : 1, time: 0, mood: 95, clean: 100, happy: 95, wear: own ? state.wear : {}, breath: 0, bob: 0 });
+  }
+  function storyLines(S) {
+    const own = S.hero === state.animal, A = ANIMALS[S.hero], P = STORY_PLACES.find(p => p[0] === S.place), T = STORY_THINGS.find(t => t[0] === S.thing);
+    return [
+      own ? `פעם, לפני הרבה זמן, חי ${state.name}, ה${A.label}, ${P[2]}.` : `פעם, לפני הרבה זמן, חי ${A.label} קטן ${P[2]}.`,
+      `יום אחד, ${own ? state.name : 'הוא'} מצא ${T[2]}.`,
+      T[3],
+      P[3],
+      `בסוף, ${own ? state.name : 'ה' + A.label} חזר הביתה, נכנס למיטה החמה, ועצם את העיניים...`,
+      'לילה טוב 🌙',
+    ];
+  }
+  function storyPanel(sh) {
+    const S = story; if (!S) { closeSheet(); return; }
+    if (S.playing) {
+      sh.append(sheetHead('סיפור לפני השינה 📖'));
+      const box = document.createElement('div'); box.className = 'letter story';
+      const c = document.createElement('canvas'); c.width = 600; c.height = 340; const cx = c.getContext('2d'); cx.scale(2, 2);
+      paintPlace(cx, S.place, 0, 0, 300, 170); paintHero(cx, S.hero, 100, 160, .55); paintThing(cx, S.thing, 215, 62, 1.3);
+      const p = document.createElement('p'); p.textContent = S.line || '';
+      S.textEl = p; box.append(c, p); sh.append(box); return;
+    }
+    const steps = [['מי הגיבור של הסיפור?', 'hero'], ['איפה זה קורה?', 'place'], ['מה הוא מצא?', 'thing']], [title, key] = steps[S.step];
+    sh.append(sheetHead(title + ' 📖'));
+    const g = document.createElement('div'); g.className = 'items';
+    const choose = v => { S[key] = v; sfx.pop(); if (S.step < 2) { S.step++; menuGuardUntil = performance.now() + 400; openSheet('story'); } else storyPlay(); };
+    if (key === 'hero') for (const id of S.heroes) g.append(itemButton(id === state.animal ? state.name : ANIMALS[id].label, 0, c => paintHero(c, id, 36, 68, .38), () => choose(id), { priceText: ' ' }));
+    if (key === 'place') for (const [id, name] of STORY_PLACES) g.append(itemButton(name, 0, c => { paintPlace(c, id, 4, 4, 64, 64); }, () => choose(id), { priceText: ' ' }));
+    if (key === 'thing') for (const [id, name] of STORY_THINGS) g.append(itemButton(name, 0, c => paintThing(c, id, 36, 36, 1), () => choose(id), { priceText: ' ' }));
+    sh.append(g);
+  }
+  function storyPlay() {
+    const S = story, lines = storyLines(S);
+    S.playing = true; S.i = 0; S.line = ''; openSheet('story');
+    const next = () => {
+      if (story !== S || sheetKind !== 'story') { if (story === S) stopStory(); return; }
+      if (S.i >= lines.length) { finishStory(S); return; }
+      const text = lines[S.i]; S.line = text; if (S.textEl) S.textEl.textContent = text;
+      if (S.i === 3 && !state.sleeping) setTimeout(() => { if (story === S) { state.sleeping = true; state.spot = null; burst(anim.petX ?? W / 2, groundY() - 80, 'heart', 4); update(); } }, 1600); // falls asleep in the middle
+      const t0 = performance.now();
+      speakOut(text, () => { S.i++; setTimeout(next, Math.max(0, text.length * 60 - (performance.now() - t0)) + 700); });
+      anim.talkUntil = 0; // the story is read to the pet, its mouth stays still
+    };
+    next();
+  }
+  function stopStory() { story = null; try { speechSynthesis.cancel(); } catch (e) {} if (tts) tts.stop().catch(() => {}); }
+  function finishStory(S) {
+    story = null;
+    if (!state.sleeping) { state.sleeping = true; state.spot = null; }
+    state.happy = clamp(state.happy + 10);
+    if (state.storyDay !== today()) { state.storyDay = today(); state.coins += 5; }
+    track('story'); closeSheet(); say('זזז... 😴', 3000); update();
+  }
+
+  // ---- 3. a snowman in the yard on snowy days: tap the pile of snow, piece after piece
+  const SNOW_STEPS = ['מגלגלים כדור גדול!', 'עוד כדור, קצת יותר קטן!', 'ועכשיו ראש!', 'עיניים ואף גזר!', 'כפתורים וצעיף חם!', 'וכובע! איש שלג מושלם! ⛄'];
+  const snowDay = () => weatherToday() === 'snow';
+  const snowmanPos = () => ({ x: Math.min(W - 150, W * .66), y: groundY() + 8 });
+  function snowman() { if (!state.snowman || state.snowman.day !== today()) state.snowman = { day: today(), n: 0, at: 0 }; return state.snowman; }
+  function drawSnowYard(time) {
+    if (!state || !snowDay()) return;
+    const g = groundY();
+    ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.moveTo(0, g + 4); for (let x = 0; x <= W; x += 24) ctx.lineTo(x, g - 2 + Math.sin(x * .07) * 3); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    const S = snowman(), p = snowmanPos(), pop = k => (k === S.n - 1 ? Math.min(1, (nowS() - S.at) / .35) : 1);
+    if (S.n < SNOW_STEPS.length) { // the pile of snow to build from
+      ctx.fillStyle = '#FFFFFF'; ell(ctx, p.x - 52, p.y - 4, 26, 12); ell(ctx, p.x - 62, p.y - 10, 14, 9);
+      ctx.fillStyle = '#E4EEF6'; ell(ctx, p.x - 48, p.y, 22, 4);
+      if ($('sheet').hidden && !game) hintRing(ctx, S.n ? p.x - 20 : p.x - 52, p.y - (S.n ? 50 : 10), S.n ? 50 : 32, time, 'rgba(76,159,230,.95)');
+    }
+    const ball = (k, cy, r) => { const s = pop(k); ctx.fillStyle = '#FFFFFF'; circ(ctx, p.x, cy, r * s); ctx.fillStyle = 'rgba(180,205,225,.45)'; ell(ctx, p.x + r * .25 * s, cy + r * .45 * s, r * .7 * s, r * .3 * s); };
+    if (S.n >= 1) ball(0, p.y - 28, 30);
+    if (S.n >= 2) ball(1, p.y - 76, 22);
+    if (S.n >= 3) ball(2, p.y - 112, 16);
+    if (S.n >= 4) { const hy = p.y - 112; ctx.fillStyle = '#23213D'; circ(ctx, p.x - 6, hy - 4, 2.6); circ(ctx, p.x + 6, hy - 4, 2.6); poly(ctx, [[p.x, hy], [p.x, hy + 5], [p.x + 15 * pop(3), hy + 3]], '#F28C38'); ctx.strokeStyle = '#23213D'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(p.x, hy + 4, 6, .3, Math.PI - .3); ctx.stroke(); }
+    if (S.n >= 5) { ctx.fillStyle = '#23213D'; for (let i = 0; i < 3; i++) circ(ctx, p.x, p.y - 86 + i * 12, 2.8); rrect(ctx, p.x - 18, p.y - 100, 36, 8, 4, '#E8455A'); rrect(ctx, p.x + 6, p.y - 98, 8, 22, 3, '#E8455A'); ctx.strokeStyle = '#8A5A3B'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x - 20, p.y - 80); ctx.lineTo(p.x - 40, p.y - 96); ctx.moveTo(p.x + 20, p.y - 80); ctx.lineTo(p.x + 40, p.y - 98); ctx.stroke(); }
+    if (S.n >= 6) { const hy = p.y - 126, s = pop(5); ctx.save(); ctx.translate(p.x, hy); ctx.scale(s, s); ctx.fillStyle = '#2E2C3A'; ctx.fillRect(-16, -2, 32, 5); ctx.fillRect(-10, -22, 20, 22); ctx.fillStyle = '#E8455A'; ctx.fillRect(-10, -6, 20, 4); ctx.restore(); }
+    if (S.n >= 6 && Math.random() < .02) burst(p.x + (Math.random() - .5) * 60, p.y - 60 - Math.random() * 60, 'spark', 1);
+  }
+  function snowDown(x, y) {
+    if (!state || !snowDay()) return false;
+    const S = snowman(), p = snowmanPos();
+    const onPile = Math.hypot(x - (p.x - 52), y - (p.y - 8)) < 40, onMan = S.n && Math.abs(x - p.x) < 44 && y > p.y - 140 && y < p.y + 10;
+    if (!onPile && !onMan) return false;
+    if (S.n >= SNOW_STEPS.length) { say(pick(['הוא כל כך יפה!', 'ברררר, קר לו!', 'איש השלג שלנו הכי יפה!']), 2000); sfx.pop(); return true; }
+    S.n++; S.at = nowS(); say(SNOW_STEPS[S.n - 1], 2200); sfx.pop(); burst(p.x, p.y - 40, 'spark', 4);
+    if (S.n === SNOW_STEPS.length) { state.coins += 10; state.happy = clamp(state.happy + 10); track('snowman'); sfx.tada(); animalCall(); burst(p.x, p.y - 80, 'heart', 14); setTimeout(() => toast('בניתם איש שלג! +10 מטבעות ⛄'), 1200); }
+    update(); return true;
+  }
+
   // ================= levels =================
   const XP_PER_ACTION = 5;
   const levelOf = xp => Math.floor(Math.sqrt((xp || 0) / 60)) + 1;
@@ -5804,7 +6035,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         if (walking) anim.petX += Math.sign(dxw) * Math.min(Math.abs(dxw), dt * (state.sleeping || anim.ballTarget != null ? 160 : 70 * (walker(state).fast || 1)));
         inBed = state.sleeping && !walking; PX = anim.petX; walker(state).x = PX;
         allAsleep = housePets().every(p => p.sleeping); const bedWho = spotOwner('bed');
-        drawScene(time, !!bedWho && (bedWho !== state || inBed), inBed && allAsleep); drawHolidayHome(time); drawEgg(time); drawMates(dt, time, base); anim.ballTarget = ballUpdate(dt, groundY()); drawLetter(time); housePlay(dt, time);
+        drawScene(time, !!bedWho && (bedWho !== state || inBed), inBed && allAsleep); drawHolidayHome(time); drawEgg(time); drawMates(dt, time, base); anim.ballTarget = ballUpdate(dt, groundY()); drawLetter(time); drawStoryBook(time); drawDreidel(dt, time); housePlay(dt, time);
         homeSpot = inBed ? hs : null;
         footY = homeSpot ? (homeSpot.bed ? R.bedTop + 46 * sc * .35 : homeSpot.y) : groundY();
       } else if (world === 'talk') { drawTalkWorld(time); sc = base * 1.7; footY = H * .74; }

@@ -2608,8 +2608,24 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     rabbit: { type: 'carrot', name: 'גזרים',    champ: 'וואו! אלוף הגזרים!' },
     parrot: { type: 'seeds',  name: 'גרעינים',  champ: 'וואו! אלוף הגרעינים!' },
     dragon: { type: 'chili',  name: 'פלפלים',   champ: 'וואו! אלוף הפלפלים החריפים!' },
+    unicorn: { type: 'apple', name: 'תפוחים', champ: 'וואו! אלוף התפוחים!' },
+    dino:    { type: 'lavafruit', name: 'פירות לבה', champ: 'וואו! אלוף פירות הלבה!' },
+    monster: { type: 'coals', name: 'גחלים', champ: 'וואו! אלוף הגחלים!' },
+    phoenix: { type: 'fireseeds', name: 'זרעי אש', champ: 'וואו! אלוף זרעי האש!' },
+    serpent: { type: 'crystals', name: 'קריסטלים', champ: 'וואו! אלוף הקריסטלים!' },
+    panda:   { type: 'bamboo', name: 'במבוק', champ: 'וואו! אלוף הבמבוק!' },
+    monkey:  { type: 'bananas', name: 'בננות', champ: 'וואו! אלוף הבננות!' },
+    elephant: { type: 'peanuts', name: 'בוטנים', champ: 'וואו! אלוף הבוטנים!' },
+    croc:    { type: 'fish', name: 'דגים', champ: 'וואו! אלוף הדגים!' },
+    sloth:   { type: 'leafy', name: 'עלים', champ: 'וואו! אלוף העלים!' },
+    tiger:   { type: 'meat', name: 'בשר', champ: 'וואו! אלוף הבשר!' },
+    alien:   { type: 'starcookie', name: 'עוגיות כוכבים', champ: 'וואו! אלוף עוגיות הכוכבים!' },
+    robodog: { type: 'bone', name: 'עצמות', champ: 'וואו! אלוף העצמות!' },
+    octopus: { type: 'glowfruit', name: 'פירות זוהר', champ: 'וואו! אלוף פירות הזוהר!' },
+    penguin: { type: 'fish', name: 'דגים', champ: 'וואו! אלוף הדגים!' },
   };
-  const fallInfo = () => FALL_ITEMS[state.animal] || FALL_ITEMS.cat;
+  // any animal without its own line catches its own food, never the cat's fish
+  const fallInfo = () => { const a = state.animal; if (FALL_ITEMS[a]) return FALL_ITEMS[a]; const A = ANIMALS[a]; return A ? { type: A.food, name: A.foodName, champ: 'וואו! אלוף ה' + A.foodName + '!' } : FALL_ITEMS.cat; };
   // one falling thing; a golden one glows and sparkles
   function drawFallItem(c, type, x, y, rot, gold, s = 1) {
     if (type === 'fish') { drawFishItem(c, x, y, rot, gold, s); return; }

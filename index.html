@@ -266,6 +266,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 .install-btn { background: #3AA866; color: #FFFFFF; }
 .install-btn svg { stroke: #FFFFFF; }
 #chooseView .install-btn { align-self: center; }
+.lang-switch { align-self: center; display: flex; gap: 4px; padding: 5px; background: #FFFFFF; border: 2px solid var(--line); border-radius: 999px; box-shadow: 0 3px 0 rgba(0,0,0,.06); direction: ltr; }
+.lang-switch button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: transparent; font-family: var(--display); font-weight: 600; font-size: 1.15rem; color: var(--ink); cursor: pointer; }
+.lang-switch button.on { background: var(--accent); color: #FFFFFF; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+[dir="ltr"] .back-btn svg { transform: scaleX(-1); }
 .ios-help { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(20,20,40,.5); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .ios-steps { margin: 0; padding-inline-start: 1.4em; font-size: 1.1rem; line-height: 1.8; color: #23213D; display: flex; flex-direction: column; gap: 6px; max-width: 34ch; }
 .ios-steps b { color: #F2694B; }
@@ -409,6 +413,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   <!-- ===== choose a pet ===== -->
   <section class="view" id="chooseView" hidden>
     <button class="switch-btn back-btn" id="backBtn" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>חזרה</button>
+    <div class="lang-switch" role="group" aria-label="Language · שפה">
+      <button type="button" id="langEn" lang="en">English</button>
+      <button type="button" id="langHe" lang="he">עברית</button>
+    </div>
     <div class="logo">חבר פרוותי</div>
     <h1>בחרו חיה</h1>
     <p class="lead">החיה תגדל קצת כל יום. צריך לדאוג לה: להאכיל, לקלח, לשחק ולתת תרופה כשהיא חולה.</p>
@@ -618,71 +626,108 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
 <script>
 (() => {
-  document.documentElement.lang = 'he';
   const KEY = 'my-pet-game-v2';
   const DAY = 86400000;
   const $ = id => document.getElementById(id);
   const clamp = v => Math.max(0, Math.min(100, v));
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
+  // ================= language =================
+  // The game starts in English; the button on the choose-a-pet screen switches to Hebrew (and back).
+  // Every Hebrew text in the code goes through tn('...') or tl`...`, which look up the English text in EN.
+  const LANG_KEY = 'my-pet-game-lang';
+  const LANG = (() => { try { return localStorage.getItem(LANG_KEY) === 'he' ? 'he' : 'en'; } catch (e) { return 'en'; } })();
+  const EN = {" · חולה":" · sick"," ו":" and "," לחג":" for the holiday"," מתנת חג: 10 מטבעות":" Holiday gift: 10 coins","+{} מטבעות":"+{} coins","{} (גיל {})":"{} (age {})","{} · {} דק'":"{} · {} min","{} · גיל {}":"{} · age {}","{} · גיל: {} · רמה {}{}":"{} · age: {} · level {}{}","{} · מגיל {}":"{} · from age {}","{} הצטרף לבית! 🏠":"{} joined the house! 🏠","{} התעורר! עכשיו מישהו אחר יכול לישון שם":"{} woke up! Now someone else can sleep there","{} חבר ממש טוב!":"{} is a really good friend!","{} ימים ברצף! עכשיו אתם חברים הכי טובים 👑":"{} days in a row! Now you're best friends 👑","{} כאן! אצלנו יש {} טעים. שלחתי לך מטבעות, שגם אתה תקנה משהו טעים!":"{} here! We have tasty {} here. I sent you coins so you can buy something tasty too!","{} כוכבים · עוד {} שניות":"{} stars · {} seconds left","{} מהגינה (×{})":"{} from the garden (×{})","{} מכות! קיבלתם {} מטבעות":"{} hits! You got {} coins","{} נפתח מגיל {}. עוד קצת!":"{} opens at age {}. Just a little longer!","{} פה!":"{} is here!","{}, מתי תבוא לבקר? אני מחכה לך! חיבוק גדול, {} ה{}":"{}, when will you come to visit? I'm waiting for you! A big hug, {} the {}","{}: לוחצים כשהקו בירוק ({}/3)":"{}: tap when the line is in the green ({}/3)","אאוץ'!":"Ouch!","אדום":"Red","אדומה":"Red","אדומים":"Red","אהההם...":"Ahhhm...","אוּ אוּ אָה!":"Ooh ooh aah!","אוברול":"Overalls","אוזן המן":"Hamantash","אוי! התהפכנו":"Oops! We flipped over","אוי! התנגשנו":"Oops! We crashed","אוי, הכדור נפל":"Oh, the ball fell","אוי, מהר מדי!":"Oh, too fast!","אוי, נפלתי!":"Oh, I fell!","אוף, תפסו אותי!":"Oh no, I got caught!","אופנתי":"Fashionable","אופס! הגעתם ל-{} צלילים":"Oops! You got to {} notes","אופס! נפלנו":"Oops! We fell","איזה כיף להיות נקי!":"It's so nice to be clean!","איזה כיף לקבל מכתב!":"It's so fun to get a letter!","איזה כיף לשחות!":"Swimming is so much fun!","איזה צבע ל{}?":"Which color for the {}?","איזה צבע?":"Which color?","איך קוראים לה?":"What's its name?","איכס, מר... אבל אני כבר מרגיש יותר טוב. תודה!":"Yuck, bitter... but I already feel better. Thank you!","אין \"הוספה למסך הבית\"? כנראה שהקישור נפתח מוואטסאפ. לוחצים על <b>אייקון המצפן</b> כדי לפתוח בספארי, ומנסים שוב":"No \"Add to Home Screen\"? The link probably opened from WhatsApp. Tap the <b>compass icon</b> to open it in Safari, and try again","אין ירקות למכירה. מגדלים אותם בגינה!":"No vegetables to sell. Grow them in the garden!","אין מספיק מטבעות. אפשר להרוויח במשחק!":"Not enough coins. You can earn some in the game!","אינקי":"Inky","איפה היית? חיכיתי לך!":"Where were you? I waited for you!","איפה הייתם? אני {}...":"Where were you? I'm {}...","איש השלג שלנו הכי יפה!":"Our snowman is the best!","אלבום מדבקות":"Sticker album","אלבום מדבקות ({}/{})":"Sticker album ({}/{})","אלוף הניקיון":"Cleaning champion","אלוף הסביבון":"Dreidel champion","אני אוהב אתכם":"I love you","אני אכתוב לו בחזרה!":"I'll write back!","אני בריא!":"I'm healthy!","אני הכי אוהב את הצבעים! זה הולך לקיר בבית!":"I love the colors most! It's going on the wall at home!","אני לא חולה! לא צריך תרופה":"I'm not sick! I don't need medicine","אני לא מרגיש טוב. צריך תרופה...":"I don't feel well. I need medicine...","אני לא מרגיש טוב... צריך ללכת למרפאה":"I don't feel well... I need to go to the clinic","אני לא מרגיש טוב... צריך תרופה":"I don't feel well... I need medicine","אני מלוכלך, אפשר מקלחת?":"I'm dirty, can I have a shower?","אני מפוצץ! אין לי מקום":"I'm stuffed! No room left","אני מפוצץ! אין מקום":"I'm stuffed! No room","אני עוד עייף...":"I'm still tired...","אני עייף מדי":"I'm too tired","אני עייף מדי. אולי קודם לישון?":"I'm too tired. Maybe sleep first?","אני רעב!":"I'm hungry!","אנרגיה":"Energy","אספן צדפים":"Shell collector","אפצ'י! אני חושב שהצטננתי...":"Achoo! I think I caught a cold...","אפרוח אש":"Fire chick","אקווריום גדול":"Big aquarium","אקווריום קטן":"Small aquarium","ארוחה ראשונה":"First meal","ארוחת מלכים":"Royal feast","ארנב":"Rabbit","ארנב בוגר":"Grown-up rabbit","ארנב צעיר":"Young rabbit","ארנבון קטן":"Little bunny","אשכול בננות":"Bunch of bananas","ב-Chrome: לוחצים על כפתור השיתוף {} <b>למעלה</b>, בשורת הכתובת":"In Chrome: tap the share button {} at the <b>top</b>, in the address bar","בגדים":"Clothes","בוא לחיבוק!":"Come for a hug!","בוא נשחק תופסת!":"Let's play tag!","בואו נתחיל!":"Let's start!","בוטנים":"Peanuts","בולט":"Bolt","בום":"Boom","בום בום!":"Boom boom!","בום! זה כאב...":"Boom! That hurt...","בום! נגמרו הלבבות":"Boom! Out of hearts","בונה שלג":"Snow builder","בוקר טוב! ישנתי מצוין":"Good morning! I slept great","בחדר":"In the room","בחרו חיה":"Choose a pet","ביפ ביפ הב!":"Beep beep woof!","ביצה":"Egg","בית חלומות":"Dream house","בית ספר לטריקים":"Trick school","בלוב בלוב!":"Blub blub!","בליפ בלופ!":"Bleep bloop!","במבו":"Bambo","במבוק":"Bamboo","במה נשחק?":"What shall we play?","בנדנה":"Bandana","בניתם איש שלג! +10 מטבעות ⛄":"You built a snowman! +10 coins ⛄","בננה":"Banana","בננות":"Bananas","בספארי: לוחצים על כפתור השיתוף {} למטה. אם לא רואים אותו, לוחצים קודם על <b>•••</b>":"In Safari: tap the share button {} at the bottom. If you don't see it, tap <b>•••</b> first","בקעה חד-קרן! 🦄":"A unicorn hatched! 🦄","בריאות":"Health","ברקס":"Brake","ברררר, קר לו!":"Brrrr, he's cold!","בשר":"Meat","ג'! גדול! קיבלנו 20 מטבעות! 🎉":"Gimel! Big win! We got 20 coins! 🎉","גבוה מדי... בחילה!":"Too high... I feel sick!","גבינה":"Cheese","גדל וגדל":"Growing and growing","גדלתי! עכשיו אני {}!":"I grew up! Now I'm a {}!","גוזל":"Chick","גוללים למטה ובוחרים <b>\"הוספה למסך הבית\"</b>":"Scroll down and choose <b>\"Add to Home Screen\"</b>","גור חתולים":"Kitten","גור כלבים":"Puppy","גור נמרים":"Tiger cub","גורמה":"Gourmet","גוררים למקום, ולוחצים על הפח כדי להוריד":"Drag it into place, and tap the trash can to remove it","גז":"Gas","גזר":"Carrot","גזרים":"Carrots","גחלים":"Coals","גחלת":"Ember","גיטרה":"Guitar","גינה":"Garden","גלידה":"Ice cream","גלימה":"Cape","גלימת מלך":"King's robe","גנן":"Gardener","גרביים":"Socks","גרעינים":"Seeds","דג":"Fish","דג קפוא":"Frozen fish","דגים":"Fish","דובי":"Teddy bear","דונאט":"Donut","די לסובב! סחרחורת!":"Stop spinning me! I'm dizzy!","די! אני מפחד מגבהים":"Stop! I'm scared of heights","דינוזאור":"Dinosaur","דינוזאור בוגר":"Grown-up dinosaur","דינוזאור צעיר":"Young dinosaur","דינוזאור תינוק":"Baby dinosaur","דלעת":"Pumpkin","דף ציור. מציירים עם האצבע":"Drawing page. Draw with your finger","דרקון":"Dragon","דרקון בוגר":"Grown-up dragon","דרקון צעיר":"Young dragon","דרקון תינוק":"Baby dragon","ה'! היה! 10 מטבעות!":"Hey! Half the pot! 10 coins!","האדמה עוד רטובה, מחכים שיגדל":"The soil is still wet, wait for it to grow","הארמון גדל! קיבלתם 10 מטבעות":"The castle grew! You got 10 coins","הב הב!":"Woof woof!","הבאתי! עוד פעם!":"Got it! Again!","הביצה בקעה! חד-קרן חדשה מחכה לכם ב\"החלפת חיה\"":"The egg hatched! A new unicorn is waiting for you in \"Switch pet\"","הביצה כבר חמה היום. נחמם אותה שוב מחר!":"The egg is already warm today. We'll warm it again tomorrow!","הבית מלא! יש כבר 3 חיות.":"The house is full! There are already 3 pets.","הביתה":"Home","הבנתי":"Got it","הוא כל כך יפה!":"He's so beautiful!","הוא מסתובב!":"It's spinning!","הופה!":"Whoops!","הורדתי":"Took it off","הזיזו את האצבע ימינה ושמאלה":"Move your finger right and left","החיה תגדל קצת כל יום. צריך לדאוג לה: להאכיל, לקלח, לשחק ולתת תרופה כשהיא חולה.":"Your pet grows a little every day. Take care of it: feed it, wash it, play with it, and give it medicine when it's sick.","החלפת חיה":"Switch pet","החלפתי תלבושת!":"I changed my outfit!","היי {}! כאן {}. היום שיחקתי המון, וחשבתי עליך 😊":"Hey {}! It's {}. I played a lot today, and I thought of you 😊","הילה":"Halo","הכל מסתובב...":"Everything is spinning...","הלקוח לא חיכה...":"The customer didn't wait...","הלקוח רוצה {}":"The customer wants a {}","המבורגר":"Burger","המיקרופון לא עובד כאן":"The microphone doesn't work here","המשחק נפתח בתוך אפליקציה אחרת (למשל וואטסאפ), ומשם אי אפשר להתקין.":"The game opened inside another app (like WhatsApp), and it can't be installed from there.","הסביבון נח עד מחר 🕎":"The dreidel is resting until tomorrow 🕎","הסביבון עייף להיום. נסובב שוב מחר! 🕎":"The dreidel is tired for today. We'll spin again tomorrow! 🕎","העולם של החיה. החצים בצדדים עוברים בין החדרים":"Your pet's world. The arrows on the sides move between rooms","הפעלת צלילים":"Turn sound on","הצמח גדל רק כשהאדמה רטובה. כל השקיה מחזיקה דקה. כשמופיע כוכב, לוחצים כדי לקטוף.":"The plant only grows when the soil is wet. Each watering lasts a minute. When a star appears, tap to pick it.","הקלטה":"Record","הקלטה: לחצו ודברו, והחיה תחזור על מה שאמרתם":"Record: press and talk, and your pet will repeat what you said","השתקה":"Mute","השתקת צלילים":"Mute sounds","התגעגעתי אליך כל כך! 💕":"I missed you so much! 💕","התגעגעתי אליכם!":"I missed you!","התמונות שלי":"My photos","התקנה":"Install","התקנה באייפון":"Install on iPhone","התקנה בטלפון":"Install on phone","התקנת המשחק בטלפון":"Install the game on your phone","וואו! איזה ציור יפה! אני תולה אותו בבית!":"Wow! What a beautiful drawing! I'm hanging it at home!","וואו! איזו נסיעה!":"Wow! What a ride!","וואו! אלוף ה":"Wow! Champion of","וואו! אלוף הבוטנים!":"Wow! Peanut champion!","וואו! אלוף הבמבוק!":"Wow! Bamboo champion!","וואו! אלוף הבננות!":"Wow! Banana champion!","וואו! אלוף הבשר!":"Wow! Meat champion!","וואו! אלוף הגזרים!":"Wow! Carrot champion!","וואו! אלוף הגחלים!":"Wow! Coal champion!","וואו! אלוף הגרעינים!":"Wow! Seed champion!","וואו! אלוף הדגים!":"Wow! Fish champion!","וואו! אלוף העלים!":"Wow! Leaf champion!","וואו! אלוף העצמות!":"Wow! Bone champion!","וואו! אלוף הפלפלים החריפים!":"Wow! Hot pepper champion!","וואו! אלוף הקריסטלים!":"Wow! Crystal champion!","וואו! אלוף התפוחים!":"Wow! Apple champion!","וואו! אלוף זרעי האש!":"Wow! Fire seed champion!","וואו! אלוף עוגיות הכוכבים!":"Wow! Star cookie champion!","וואו! אלוף פירות הזוהר!":"Wow! Glow fruit champion!","וואו! אלוף פירות הלבה!":"Wow! Lava fruit champion!","וואו! דרקון אלוף!":"Wow! Champion dragon!","וואו! עד הכוכבים!":"Wow! Up to the stars!","וואו! עד השמיים!":"Wow! Up to the sky!","וואו, ":"Wow,","וואו, {} כוכבים! אלופים!":"Wow, {} stars! Champions!","וואי! לאט לאט!":"Whoa! Slowly, slowly!","וויי! אני עף!":"Wheee! I'm flying!","וכובע! איש שלג מושלם! ⛄":"And a hat! A perfect snowman! ⛄","ועכשיו ראש!":"And now the head!","ורוד":"Pink","ורודה":"Pink","ורודים":"Pink","זה הכי טעים בעולם!":"This is the tastiest thing ever!","זוגות":"Pairs","זוהר":"Shine","זזזז... (שקט, אני ישן)":"Zzzz... (shh, I'm sleeping)","זיגי":"Ziggy","זיכרון של פיל":"Memory of an elephant","זמר":"Singer","זר פרחים":"Flower crown","זרעי אש":"Fire seeds","חבר חדש":"New friend","חבר חדש לבית":"New friend for the house","חבר חדש לבית ({}/{})":"New friend for the house ({}/{})","חבר פרוותי":"Furry Friend","חברים טובים":"Good friends","חג פסח שמח!":"Happy Passover!","חד-קרן":"Unicorn","חד-קרן בוגרת":"Grown-up unicorn","חד-קרן צעירה":"Young unicorn","חדר מוזיקה":"Music room","חדר מקלחת. גוררים את הסבון על החיה עד שהיא מלאה קצף, ואז גוררים את הדוש כדי לשטוף":"Shower room. Drag the soap onto the pet until it's full of foam, then drag the shower to rinse","חדר משחקים":"Game room","חדר ציור":"Drawing room","חולה":"sick","חולצה":"T-shirt","חום":"Brown","חומה":"Brown","חומים":"Brown","חוף ים":"Beach","חזרה":"Back","חזרה הביתה":"Back home","חזרה לחצר":"Back to the yard","חזרו אחריי":"Repeat after me","חיות הבית 🏠":"Home pets 🏠","חייזר":"Alien","חייזר בוגר":"Grown-up alien","חייזר צעיר":"Young alien","חייזרון קטן":"Little alien","חיממתם את הביצה ({}/3). חוזרים מחר!":"You warmed the egg ({}/3). Come back tomorrow!","חינם":"Free","חלב":"Milk","חלון":"Window","חליפת גיבור":"Hero suit","חם לי... אני חולה":"I feel hot... I'm sick","חנוכה שמח!":"Happy Hanukkah!","חנות בגדים ({})":"Clothes shop ({})","חצאית טוטו":"Tutu skirt","חקלאי":"Farmer","חתול":"Cat","חתול בוגר":"Grown-up cat","חתלתול צעיר":"Young cat","טונה":"Tuna","טייס דרקונים":"Dragon pilot","טייס חלל":"Space pilot","טיסה מעולה!":"Great flight!","טלוויזיה":"TV","טעים!":"Tasty!","טרוּט!":"Toot!","יאמי!":"Yummy!","יום הולדת שמח!":"Happy birthday!","יום הולדת! לחיצה מדלגת":"Birthday! Tap to skip","יום הולדת! עכשיו אני בן {}":"Birthday! Now I'm {} years old","ימינה":"Right","יפה לי?":"Do I look nice?","יציאה מהמטבח":"Leave the kitchen","יציאה מהמקלחת":"Leave the shower","יציאה מהמשחק":"Leave the game","יציאה מהציור":"Leave the drawing","יצירת אמנות! תלינו אותה בבית 🖼️":"A work of art! We hung it at home 🖼️","ירוק":"Green","ירוקה":"Green","ירוקים":"Green","יש כאן אוצר! איפה לחפור?":"There's treasure here! Where should we dig?","יש לי בחילה! תורידו אותי":"I feel sick! Get me down","יש לי סחרחורת!":"I'm dizzy!","יש! {} בא איתך":"Yay! {} is coming with you","יש! חזרת! אני הכי שמח בעולם!":"Yay! You're back! I'm the happiest in the world!","כבר גדול":"All grown up","כדור":"Ball","כדור חוף":"Beach ball","כובע בוקרים":"Cowboy hat","כובע גרב":"Beanie","כובע מסיבה":"Party hat","כובע מצחייה":"Cap","כובע סנטה":"Santa hat","כובע פיראטים":"Pirate hat","כובע קוסמים":"Wizard hat","כובע שף":"Chef's hat","כובעים":"Hats","כומתה":"Beret","כוננית":"Shelf","כורסה":"Armchair","כחול":"Blue","כחולה":"Blue","כחולים":"Blue","כיף לי!":"This is fun!","כל הטריקים":"All the tricks","כל הכבוד!":"Well done!","כל הכבוד! קיבלתם 30 מטבעות":"Well done! You got 30 coins","כלב":"Dog","כלב בוגר":"Grown-up dog","כלב רובוט":"Robot dog","כלב רובוט בוגר":"Grown-up robot dog","כלב רובוט צעיר":"Young robot dog","כלבלב צעיר":"Young dog","כמעט! עוד פעם":"Almost! Once more","כנפי דרקון":"Dragon wings","כנפי מלאך":"Angel wings","כנפי פרפר":"Butterfly wings","כפתורים וצעיף חם!":"Buttons and a warm scarf!","כריך":"Sandwich","כשהמשחק נפתח ב<b>ספארי</b>, לוחצים שוב על \"התקנה\" במשחק":"When the game opens in <b>Safari</b>, tap \"Install\" in the game again","כתום":"Orange","כתומה":"Orange","כתומים":"Orange","כתר":"Crown","לא כאן!":"Not here!","לא שמעתי, נסו שוב":"I didn't hear, try again","לאן הולכים?":"Where are we going?","לאסוף 5 צדפים בחוף":"Collect 5 shells at the beach","לבבות":"Hearts","לבן":"White","לבנה":"White","לבנים":"White","לבשל":"Cook","לבשל מירקות הגינה":"Cook with garden vegetables","לגב":"Back","לגמור משחק זוגות":"Finish a memory game","להאכיל 3 פעמים":"Feed 3 times","להוריד":"Take off","להסתובב":"Spin","להציב":"Place it","להקליט משפט":"Record a sentence","להשקות 3 פעמים בגינה":"Water the garden 3 times","להתגלגל":"Roll over","לובסטר":"Lobster","לוחצים <b>\"הוסף\"</b>, ואייקון החתול מופיע במסך הבית":"Tap <b>\"Add\"</b>, and the cat icon appears on the home screen","לוחצים <b>\"הוסף\"</b>. אם אין את האפשרות הזאת, פותחים את הקישור בספארי":"Tap <b>\"Add\"</b>. If that option isn't there, open the link in Safari","לוחצים על הכדור כדי שלא ייפול!":"Tap the ball so it doesn't fall!","לוחצים על כפתור השיתוף {} או על \"פתח בספארי\" / אייקון המצפן":"Tap the share button {} or \"Open in Safari\" / the compass icon","לולו":"Lulu","לזרוק כדור בבית":"Throw a ball at home","לחזור ל{} (גיל {})":"Back to {} (age {})","לחפור":"Dig","לחצו והחזיקו כדי לעוף!":"Press and hold to fly!","לחצו כדי להמריא!":"Tap to take off!","לחצו כדי לקפוץ!":"Tap to jump!","לחצר":"To the yard","לילה טוב...":"Good night...","ללבוש":"Wear","ללטף 5 פעמים":"Pet 5 times","למדתי {}! לחצו עליי בבית ותראו":"I learned \"{}\"! Tap me at home and see","למכור 2 ירקות בשוק":"Sell 2 vegetables at the market","למפה":"To the map","לנגן נכון 2 פעמים":"Play the tune right 2 times","לעולם הבא":"Next world","לעולם הקודם":"Previous world","לצוואר":"Neck","לקבל מתנה: 30 מטבעות!":"Get a gift: 30 coins!","לקלח במקלחת":"Take a shower","לקנות בגד בארון":"Buy clothes in the closet","לקפוץ":"Jump","לרגליים":"Feet","לרוץ":"Run","לרקוד":"Dance","לשבת":"Sit","לשחות":"Swim","לשחות בים":"Swim in the sea","לשחק":"Play","לשחק 2 משחקים בחצר":"Play 2 games in the yard","לשיר שיר":"Sing a song","לשמור במקום {}":"Save in slot {}","מ'":"m","מביא כדורים":"Ball fetcher","מגבעת":"Top hat","מגלגלים כדור גדול!":"Rolling a big snowball!","מגפיים":"Boots","מדבקה חדשה: {}!":"New sticker: {}!","מדבקות":"Stickers","מדליה":"Medal","מדף ספרים":"Bookshelf","מה לשתול?":"What shall we plant?","מה נאכל?":"What shall we eat?","מה נבשל? (מירקות מהגינה)":"What shall we cook? (with garden vegetables)","מזהב":"Gold","מחבואים":"Hide and seek","מחפש מצטיין":"Super seeker","מחק":"Eraser","מטבח. לוחצים על המקרר כדי לבחור אוכל, ואז גוררים את האוכל לפה של החיה":"Kitchen. Tap the fridge to choose food, then drag the food to your pet's mouth","מטבעות":"Coins","מיאו!":"Meow!","מיאו! איזה כיף להיות נקי!":"Meow! It's so nice to be clean!","מיצי":"Mitzi","מכחול בינוני":"Medium brush","מכחול דק":"Thin brush","מכחול עבה":"Thick brush","מכסף":"Silver","מכרנו {} ב-{} מטבעות!":"We sold a {} for {} coins!","מכתב מחבר 💌":"A letter from a friend 💌","מלוכלך":"dirty","מלך האופנה":"Fashion king","מממ, ":"Mmm,","מממה!":"Mmmah!","מנורה עומדת":"Floor lamp","מסיימים את כל המשימות ומקבלים 30 מטבעות":"Finish all the tasks and get 30 coins","מעצב":"Designer","מפלצונת קטנה":"Little monster","מפלצת לבה":"Lava monster","מפלצת ענק":"Giant monster","מפלצת צעירה":"Young monster","מצאנו מטבעות!":"We found coins!","מצאתם אותי 3 פעמים! +3 מטבעות":"You found me 3 times! +3 coins","מצאתם אותי! עוד סיבוב":"You found me! Another round","מצאתם הכל ב-{} ניסיונות! +{} מטבעות":"You found them all in {} tries! +{} coins","מצב החיה":"Pet status","מצה":"Matzah","מקום {} ריק":"Slot {} is empty","מקשיב...":"Listening...","מרוויחים מטבעות במשחק הכוכבים ובמתנה היומית.":"Earn coins in the star game and with the daily gift.","מרק דלעת":"Pumpkin soup","משחק טיל בחלל. מזיזים את האצבע ימינה ושמאלה כדי להתחמק מאסטרואידים ולאסוף כוכבים":"Space rocket game. Move your finger right and left to dodge asteroids and collect stars","משחק קפיצות במבוק. מזיזים את האצבע ימינה ושמאלה כדי שהפנדה תנחת על הבמבוק ותעלה גבוה":"Bamboo jump game. Move your finger right and left so the panda lands on the bamboo and goes up high","משחק תעופה. מחזיקים את האצבע כדי שהדרקון יעלה, משחררים כדי שירד, ועוברים בין המגדלים":"Flying game. Hold your finger so the dragon goes up, let go so it goes down, and pass between the towers","משחק תפיסה. מזיזים את החיה עם החצים או עם האצבע ותופסים את מה שנופל מהשמיים":"Catching game. Move the pet with the arrows or your finger and catch what falls from the sky","משימות":"Tasks","משימות היום":"Today's tasks","משעמם לי, בואו נשחק":"I'm bored, let's play","משפחת הג'ונגל 🌿":"Jungle family 🌿","משפחת הדרקון 🔥":"Dragon family 🔥","משפחת החלל 🚀":"Space family 🚀","משקפי כוכבים":"Star glasses","משקפי לב":"Heart glasses","משקפי שמש":"Sunglasses","משקפיים":"Glasses","משקפיים עגולים":"Round glasses","מתמיד":"Keeps going","מתנה יומית! קיבלתם {} מטבעות":"Daily gift! You got {} coins","נ'! נס! הפעם בלי מטבעות. עוד סיבוב?":"Nun! A miracle! No coins this time. Another spin?","נגמרו הלבבות":"Out of hearts","נהג אמיץ":"Brave driver","נזר":"Tiara","נחש בוגר":"Grown-up snake","נחש צעיר":"Young snake","נחש קריסטל":"Crystal snake","נחשון קטן":"Little snake","ניייי!":"Neigh!","ניקיון":"Cleanliness","נכון! +{} מטבעות. עוד אחד, ארוך יותר":"Right! +{} coins. Another one, a bit longer","נמר":"Tiger","נמר בוגר":"Grown-up tiger","נמר צעיר":"Young tiger","נסיעה ברכב":"Car ride","נסיעה ברכב. גז ימינה, ברקס שמאלה. אוספים כוכבים ולא מתהפכים":"Car ride. Gas on the right, brake on the left. Collect stars and don't flip over","נעליים":"Shoes","נקי ומבריק":"Squeaky clean","נקניקייה":"Hot dog","נראה מה ייצא...":"Let's see what we get...","נרדמתי מרוב עייפות...":"I fell asleep, I was so tired...","סביבון סוב סוב סוב!":"Spin, little dreidel, spin!","סגול":"Purple","סגולה":"Purple","סגולים":"Purple","סגירה":"Close","סוודר":"Sweater","סוחר":"Merchant","סוללות":"Batteries","סופגנייה":"Sufganiyah","סושי":"Sushi","סטייק":"Steak","סיום":"Done","סייחה קטנה":"Little foal","סלט":"Salad","סלמון":"Salmon","סנאפ!":"Snap!","סניף סניף!":"Sniff sniff!","ססססס!":"Sssss!","ספה":"Sofa","עגבנייה":"Tomato","עוגה":"Cake","עוגיות כוכבים":"Star cookies","עוגייה":"Cookie","עוגת שוקולד":"Chocolate cake","עוגת תותים":"Strawberry cake","עוד אין לקוח":"No customer yet","עוד כדור, קצת יותר קטן!":"Another ball, a bit smaller!","עוד ליטוף!":"More petting!","עוד פעם":"Again","עוד!":"More!","עוד! עוד!":"More! More!","עוף":"Chicken","עוף החול":"Phoenix","עוף חול בוגר":"Grown-up phoenix","עוף חול צעיר":"Young phoenix","עיניים ואף גזר!":"Eyes and a carrot nose!","עיצוב":"Decorate","עיצוב הבית":"Decorate the house","עכשיו אני איתך! {}":"Now I'm with you! {}","עכשיו קוראים לי {}!":"Now my name is {}!","עלים":"Leaves","עליתם לרמה {}! +{} מטבעות":"You reached level {}! +{} coins","ענבים":"Grapes","עניבה":"Tie","עציץ":"Plant pot","עצלן":"Sloth","עצלן בוגר":"Grown-up sloth","עצלן צעיר":"Young sloth","עצלנון קטן":"Baby sloth","עצם":"Bone","עצמות":"Bones","ערני ומוכן!":"Wide awake and ready!","פ'! פה! מטבע אחד":"Pey! One coin","פוסטר כוכבים":"Star poster","פוף":"Beanbag","פורים שמח!":"Happy Purim!","פטפטן":"Chatterbox","פיהוק... אני עייף":"Yawn... I'm tired","פיל":"Elephant","פיל בוגר":"Grown-up elephant","פיל צעיר":"Young elephant","פילון":"Philo","פילון קטן":"Baby elephant","פינגווין אסטרונאוט":"Astronaut penguin","פינגווין בוגר":"Grown-up penguin","פינגווין צעיר":"Young penguin","פינגווינון קטן":"Baby penguin","פיפו":"Pipo","פיצה":"Pizza","פירות זוהר":"Glow fruit","פירות לבה":"Lava fruit","פלפל חריף":"Hot pepper","פלפלים":"Peppers","פנדה":"Panda","פנדה בוגר":"Grown-up panda","פנדה מקפצת":"Bouncy panda","פנדה צעיר":"Young panda","פנדה קטנטן":"Tiny panda","פנקייק":"Pancakes","פסטה":"Pasta","פסטה ברוטב":"Pasta with sauce","פסים":"Stripes","פסנתרן":"Pianist","פפיון":"Bow tie","פרי זוהר":"Glow fruit","פרי לבה":"Lava fruit","צ'יפס":"Fries","צ'יקו":"Chico","צבע":"Color","צבע:":"Color:","צהוב":"Yellow","צהובה":"Yellow","צהובים":"Yellow","צייד אוצרות":"Treasure hunter","צילום":"Photo","צילום! התמונה נשמרה באלבום":"Click! The photo was saved in the album","צלם":"Photographer","צעיף":"Scarf","צריך לאשר את המיקרופון":"Please allow the microphone","קודם את זה!":"This one first!","קוואק!":"Quack!","קולר עם פעמון":"Bell collar","קוף":"Monkey","קוף בוגר":"Grown-up monkey","קוף צעיר":"Young monkey","קופיף קטן":"Little monkey","קוקו":"Coco","קטלוג":"Catalog","קטפנו {}!":"We picked a {}!","קיבלתי {}! איך אני נראה?":"I got a {}! How do I look?","קיבלתם את המתנה של היום ✓":"You got today's gift ✓","קיייאה!":"Kee-yah!","קסדת ויקינגים":"Viking helmet","קסם!":"Magic!","קערת אוכל":"Food bowl","קקטוס":"Cactus","קרוקי":"Crocky","קריסטלים":"Crystals","קרקר":"Cracker","קרררע!":"Squawk!","קשת":"Rainbow","קשת עם פרח":"Flower bow","ראאא!":"Raaah!","רואאר!":"Roar!","רובוטון קטן":"Little robot","ריצה על החוף! מהר!":"Running on the beach! Fast!","רעב":"hungry","רק צדף... ננסה עוד?":"Just a shell... try again?","רקס":"Rex","רקסי":"Rexy","רררר!":"Rrrrr!","שבועיים יחד":"Two weeks together","שובע":"Fullness","שווארמה":"Shawarma","שולחן כתיבה":"Desk","שוק":"Market","שוקו":"Choco","שחור":"Black","שחורה":"Black","שחורים":"Black","שחיין":"Swimmer","שחקן":"Player","שחקן אלוף":"Champion player","שטיח":"Rug","שיפוד":"Kebab","שיר":"Song","שלהבת":"Blaze","שלום {}! אני {} ה{}. שמעתי שאתה חבר ממש טוב, אז שלחתי לך מתנה!":"Hi {}! I'm {} the {}. I heard you're a really good friend, so I sent you a gift!","שלום! אני {}, ואני {}. תדאגו לי?":"Hi! I'm {}, and I'm a {}. Will you take care of me?","שלום! זה אני, {}":"Hi! It's me, {}","שם וצבע":"Name and color","שם:":"Name:","שמאלה":"Left","שמחה":"Happiness","שמירה":"Save","שמלה":"Dress","שנה טובה!":"Happy New Year!","שניצל":"Schnitzel","שעון":"Clock","שף":"Chef","שרשרת אורות":"String lights","שרשרת פנינים":"Pearl necklace","שתלנו! צריך להשקות כשהאדמה מתייבשת":"Planted! Water it when the soil dries out","תודה תודה!":"Thank you, thank you!","תודה!":"Thank you!","תוכי":"Parrot","תוכי בוגר":"Grown-up parrot","תוכי צעיר":"Young parrot","תופס מהיר":"Quick catcher","תורכם! ({}/{})":"Your turn! ({}/{})","תות":"Strawberry","תיבת אוצר! 15 מטבעות!":"Treasure chest! 15 coins!","תיבת צעצועים":"Toy box","תיק גב":"Backpack","תלבושות":"Outfits","תלבושות שמורות":"Saved outfits","תלבושת {}":"Outfit {}","תלמיד":"Student","תמונה":"Picture","תמנון בוגר":"Grown-up octopus","תמנון חלל":"Space octopus","תמנון צעיר":"Young octopus","תמנונון קטן":"Baby octopus","תנין":"Crocodile","תנין בוגר":"Grown-up crocodile","תנין צעיר":"Young crocodile","תנינון קטן":"Baby crocodile","תספרו עד 3... מצאו אותי!":"Count to 3... find me!","תפוח":"Apple","תפוח בדבש":"Apple and honey","תפוחים":"Apples","תפיסת כוכבים":"Catch the stars","תפסו כמה שיותר כוכבים! כל כוכב שווה מטבע":"Catch as many stars as you can! Every star is worth a coin","תפסנו {} כוכבים, היה כיף!":"We caught {} stars, that was fun!","תפסנו {}. ננסה שוב?":"We caught {}. Try again?","תפסתי אותך!":"Got you!","תפסתי!":"Caught it!","תקשיבו...":"Listen...","תרמיל רחף":"Jetpack","תתפוס!":"Catch!","♪ לה-לה-לה ♪":"♪ La-la-la ♪","✔️ סיימתי":"✔️ Done","🗑️ דף חדש":"🗑️ New page"};
+  function tn(s) { if (LANG === 'he') return s; const t = EN[s]; return t === undefined ? s : t; }
+  function tl(strs, ...vals) {
+    if (LANG !== 'he') { const t = EN[strs.join('{}')]; if (t !== undefined) { let i = 0; return t.replace(/\{\}/g, () => vals[i++]); } }
+    let o = strs[0]; for (let i = 0; i < vals.length; i++) o += vals[i] + strs[i + 1]; return o;
+  }
+  function setLang(l) { if (l === LANG) return; try { localStorage.setItem(LANG_KEY, l); sessionStorage.setItem('pet-lang-choose', '1'); } catch (e) {} location.reload(); }
+  // a saved pet still called by its default name gets the default name of the current language
+  function relang(o) {
+    const A = o && ANIMALS[o.animal]; if (!A) return o;
+    if (o.name && o.name !== A.name && (EN[o.name] === A.name || EN[A.name] === o.name)) o.name = A.name;
+    if (o.house && Array.isArray(o.house.mates)) o.house.mates.forEach(relang);
+    return o;
+  }
+  // the page's own texts and direction
+  (() => {
+    document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'he' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[dir="rtl"]').forEach(el => { el.dir = LANG === 'he' ? 'rtl' : 'ltr'; });
+    document.querySelectorAll('[lang="he"]').forEach(el => { if (!el.id || !/^lang/.test(el.id)) el.lang = LANG; });
+    if (LANG === 'he') return;
+    document.title = tn(document.title);
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const v = n.nodeValue, k = v.trim();
+      if (k && EN[k] !== undefined) n.nodeValue = v.replace(k, EN[k]);
+    }
+    document.querySelectorAll('[aria-label],[title],[alt],[placeholder]').forEach(el => {
+      for (const a of ['aria-label', 'title', 'alt', 'placeholder']) { const v = el.getAttribute(a); if (v && EN[v] !== undefined) el.setAttribute(a, EN[v]); }
+    });
+  })();
+
+  for (const [id, l] of [['langEn', 'en'], ['langHe', 'he']]) { const b = document.getElementById(id); if (b) { b.classList.toggle('on', LANG === l); b.setAttribute('aria-pressed', LANG === l); b.onclick = () => setLang(l); } }
+
   // ================= data =================
   const ANIMALS = {
-    cat:    { label: 'חתול',  name: 'מיצי', colors: ['#F2A65A', '#A9A8BA', '#4B4559'], food: 'fish',  foodName: 'דג',
-              stages: ['גור חתולים', 'חתלתול צעיר', 'חתול בוגר'], sound: 'מיאו!', base: 520,
+    cat:    { label: tn('חתול'),  name: tn('מיצי'), colors: ['#F2A65A', '#A9A8BA', '#4B4559'], food: 'fish',  foodName: tn('דג'),
+              stages: [tn('גור חתולים'), tn('חתלתול צעיר'), tn('חתול בוגר')], sound: tn('מיאו!'), base: 520,
               voice: { pitch: 2, rate: 1.12, ttsVoice: 'glassy', ttsRate: 1.2 } },
-    dog:    { label: 'כלב',   name: 'רקס',  colors: ['#C68A58', '#E9CC9C', '#8C8F98'], food: 'bone',  foodName: 'עצם',
-              stages: ['גור כלבים', 'כלבלב צעיר', 'כלב בוגר'], sound: 'הב הב!', base: 300 },
-    rabbit: { label: 'ארנב',  name: 'שוקו', colors: ['#F3EFEC', '#BDB6C6', '#C59E7A'], food: 'carrot', foodName: 'גזר',
-              stages: ['ארנבון קטן', 'ארנב צעיר', 'ארנב בוגר'], sound: 'סניף סניף!', base: 700 },
-    parrot: { label: 'תוכי',  name: 'קוקו', colors: ['#56C26A', '#4C9FE6', '#E8574F'], food: 'seeds', foodName: 'גרעינים',
-              stages: ['גוזל', 'תוכי צעיר', 'תוכי בוגר'], sound: 'קרררע!', base: 620 },
-    dragon: { label: 'דרקון', name: 'גחלת', colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: 'פלפל חריף', family: 'dragon',
-              stages: ['דרקון תינוק', 'דרקון צעיר', 'דרקון בוגר'], sound: 'רואאר!', base: 240 },
-    unicorn: { label: 'חד-קרן', name: 'קשת', colors: ['#FFFFFF', '#FFD6EC', '#D9C8FF'], food: 'apple', foodName: 'תפוח', hidden: true,
-              stages: ['סייחה קטנה', 'חד-קרן צעירה', 'חד-קרן בוגרת'], sound: 'ניייי!', base: 820 },
-    dino:    { label: 'דינוזאור', name: 'רקסי', colors: ['#5DBB63', '#F28C38', '#9B6BE0'], food: 'lavafruit', foodName: 'פרי לבה', family: 'dragon', synth: 'dragon',
-              stages: ['דינוזאור תינוק', 'דינוזאור צעיר', 'דינוזאור בוגר'], sound: 'ראאא!', base: 260 },
-    monster: { label: 'מפלצת לבה', name: 'בום', colors: ['#6B6570', '#4A5568', '#5B4A6E'], food: 'coals', foodName: 'גחלים', family: 'dragon', synth: 'dragon',
-              stages: ['מפלצונת קטנה', 'מפלצת צעירה', 'מפלצת ענק'], sound: 'בום בום!', base: 180 },
-    phoenix: { label: 'עוף החול', name: 'שלהבת', colors: ['#E8452C', '#3F7FD9', '#D9479B'], food: 'fireseeds', foodName: 'זרעי אש', family: 'dragon', synth: 'parrot',
-              stages: ['אפרוח אש', 'עוף חול צעיר', 'עוף חול בוגר'], sound: 'קיייאה!', base: 700 },
-    serpent: { label: 'נחש קריסטל', name: 'זוהר', colors: ['#6FD3E8', '#3FB58A', '#F08AC0'], food: 'crystals', foodName: 'קריסטלים', family: 'dragon', synth: 'rabbit',
-              stages: ['נחשון קטן', 'נחש צעיר', 'נחש בוגר'], sound: 'ססססס!', base: 560 },
-    panda:   { label: 'פנדה', name: 'במבו', colors: ['#FFFFFF', '#C8642E', '#F7B6CF'], food: 'bamboo', foodName: 'במבוק', family: 'jungle', synth: 'cat',
-              stages: ['פנדה קטנטן', 'פנדה צעיר', 'פנדה בוגר'], sound: 'מממה!', base: 380 },
-    monkey:  { label: 'קוף', name: 'צ\'יקו', colors: ['#9A6440', '#D9A040', '#8A8A96'], food: 'bananas', foodName: 'אשכול בננות', family: 'jungle',
-              stages: ['קופיף קטן', 'קוף צעיר', 'קוף בוגר'], sound: 'אוּ אוּ אָה!', base: 520 },
-    elephant: { label: 'פיל', name: 'פילון', colors: ['#9AA3B5', '#F2A7C3', '#8EC5E8'], food: 'peanuts', foodName: 'בוטנים', family: 'jungle', synth: 'dragon',
-              stages: ['פילון קטן', 'פיל צעיר', 'פיל בוגר'], sound: 'טרוּט!', base: 200 },
-    croc:    { label: 'תנין', name: 'קרוקי', colors: ['#5DAA5A', '#A8C64A', '#8E6CC8'], food: 'rawfish', foodName: 'דג', family: 'jungle', synth: 'dragon',
-              stages: ['תנינון קטן', 'תנין צעיר', 'תנין בוגר'], sound: 'סנאפ!', base: 230 },
-    sloth:   { label: 'עצלן', name: 'לולו', colors: ['#B8977A', '#A9A29A', '#E8B4C8'], food: 'leafy', foodName: 'עלים', family: 'jungle', synth: 'cat',
-              stages: ['עצלנון קטן', 'עצלן צעיר', 'עצלן בוגר'], sound: 'אהההם...', base: 330 },
-    tiger:   { label: 'נמר', name: 'פסים', colors: ['#F28C28', '#F4F1EA', '#9B6BE0'], food: 'meat', foodName: 'בשר', family: 'jungle', synth: 'dragon',
-              stages: ['גור נמרים', 'נמר צעיר', 'נמר בוגר'], sound: 'רררר!', base: 300 },
-    alien:   { label: 'חייזר', name: 'זיגי', colors: ['#7ED957', '#B07CF0', '#5FC8E8'], food: 'starcookie', foodName: 'עוגיות כוכבים', family: 'space',
-              stages: ['חייזרון קטן', 'חייזר צעיר', 'חייזר בוגר'], sound: 'בליפ בלופ!', base: 640 },
-    robodog: { label: 'כלב רובוט', name: 'בולט', colors: ['#B8C4D0', '#F2B84B', '#6FA8DC'], food: 'battery', foodName: 'סוללות', family: 'space', synth: 'dog',
-              stages: ['רובוטון קטן', 'כלב רובוט צעיר', 'כלב רובוט בוגר'], sound: 'ביפ ביפ הב!', base: 320 },
-    octopus: { label: 'תמנון חלל', name: 'אינקי', colors: ['#FF7FA8', '#9B6BE0', '#FF9A3C'], food: 'glowfruit', foodName: 'פרי זוהר', family: 'space', synth: 'rabbit',
-              stages: ['תמנונון קטן', 'תמנון צעיר', 'תמנון בוגר'], sound: 'בלוב בלוב!', base: 470 },
-    penguin: { label: 'פינגווין אסטרונאוט', name: 'פיפו', colors: ['#2E3A55', '#3A3646', '#5A6FA8'], food: 'icefish', foodName: 'דג קפוא', family: 'space', synth: 'parrot',
-              stages: ['פינגווינון קטן', 'פינגווין צעיר', 'פינגווין בוגר'], sound: 'קוואק!', base: 520 },
+    dog:    { label: tn('כלב'),   name: tn('רקס'),  colors: ['#C68A58', '#E9CC9C', '#8C8F98'], food: 'bone',  foodName: tn('עצם'),
+              stages: [tn('גור כלבים'), tn('כלבלב צעיר'), tn('כלב בוגר')], sound: tn('הב הב!'), base: 300 },
+    rabbit: { label: tn('ארנב'),  name: tn('שוקו'), colors: ['#F3EFEC', '#BDB6C6', '#C59E7A'], food: 'carrot', foodName: tn('גזר'),
+              stages: [tn('ארנבון קטן'), tn('ארנב צעיר'), tn('ארנב בוגר')], sound: tn('סניף סניף!'), base: 700 },
+    parrot: { label: tn('תוכי'),  name: tn('קוקו'), colors: ['#56C26A', '#4C9FE6', '#E8574F'], food: 'seeds', foodName: tn('גרעינים'),
+              stages: [tn('גוזל'), tn('תוכי צעיר'), tn('תוכי בוגר')], sound: tn('קרררע!'), base: 620 },
+    dragon: { label: tn('דרקון'), name: tn('גחלת'), colors: ['#E04848', '#3F7FD9', '#3A3646'], food: 'chili', foodName: tn('פלפל חריף'), family: 'dragon',
+              stages: [tn('דרקון תינוק'), tn('דרקון צעיר'), tn('דרקון בוגר')], sound: tn('רואאר!'), base: 240 },
+    unicorn: { label: tn('חד-קרן'), name: tn('קשת'), colors: ['#FFFFFF', '#FFD6EC', '#D9C8FF'], food: 'apple', foodName: tn('תפוח'), hidden: true,
+              stages: [tn('סייחה קטנה'), tn('חד-קרן צעירה'), tn('חד-קרן בוגרת')], sound: tn('ניייי!'), base: 820 },
+    dino:    { label: tn('דינוזאור'), name: tn('רקסי'), colors: ['#5DBB63', '#F28C38', '#9B6BE0'], food: 'lavafruit', foodName: tn('פרי לבה'), family: 'dragon', synth: 'dragon',
+              stages: [tn('דינוזאור תינוק'), tn('דינוזאור צעיר'), tn('דינוזאור בוגר')], sound: tn('ראאא!'), base: 260 },
+    monster: { label: tn('מפלצת לבה'), name: tn('בום'), colors: ['#6B6570', '#4A5568', '#5B4A6E'], food: 'coals', foodName: tn('גחלים'), family: 'dragon', synth: 'dragon',
+              stages: [tn('מפלצונת קטנה'), tn('מפלצת צעירה'), tn('מפלצת ענק')], sound: tn('בום בום!'), base: 180 },
+    phoenix: { label: tn('עוף החול'), name: tn('שלהבת'), colors: ['#E8452C', '#3F7FD9', '#D9479B'], food: 'fireseeds', foodName: tn('זרעי אש'), family: 'dragon', synth: 'parrot',
+              stages: [tn('אפרוח אש'), tn('עוף חול צעיר'), tn('עוף חול בוגר')], sound: tn('קיייאה!'), base: 700 },
+    serpent: { label: tn('נחש קריסטל'), name: tn('זוהר'), colors: ['#6FD3E8', '#3FB58A', '#F08AC0'], food: 'crystals', foodName: tn('קריסטלים'), family: 'dragon', synth: 'rabbit',
+              stages: [tn('נחשון קטן'), tn('נחש צעיר'), tn('נחש בוגר')], sound: tn('ססססס!'), base: 560 },
+    panda:   { label: tn('פנדה'), name: tn('במבו'), colors: ['#FFFFFF', '#C8642E', '#F7B6CF'], food: 'bamboo', foodName: tn('במבוק'), family: 'jungle', synth: 'cat',
+              stages: [tn('פנדה קטנטן'), tn('פנדה צעיר'), tn('פנדה בוגר')], sound: tn('מממה!'), base: 380 },
+    monkey:  { label: tn('קוף'), name: tn('צ\'יקו'), colors: ['#9A6440', '#D9A040', '#8A8A96'], food: 'bananas', foodName: tn('אשכול בננות'), family: 'jungle',
+              stages: [tn('קופיף קטן'), tn('קוף צעיר'), tn('קוף בוגר')], sound: tn('אוּ אוּ אָה!'), base: 520 },
+    elephant: { label: tn('פיל'), name: tn('פילון'), colors: ['#9AA3B5', '#F2A7C3', '#8EC5E8'], food: 'peanuts', foodName: tn('בוטנים'), family: 'jungle', synth: 'dragon',
+              stages: [tn('פילון קטן'), tn('פיל צעיר'), tn('פיל בוגר')], sound: tn('טרוּט!'), base: 200 },
+    croc:    { label: tn('תנין'), name: tn('קרוקי'), colors: ['#5DAA5A', '#A8C64A', '#8E6CC8'], food: 'rawfish', foodName: tn('דג'), family: 'jungle', synth: 'dragon',
+              stages: [tn('תנינון קטן'), tn('תנין צעיר'), tn('תנין בוגר')], sound: tn('סנאפ!'), base: 230 },
+    sloth:   { label: tn('עצלן'), name: tn('לולו'), colors: ['#B8977A', '#A9A29A', '#E8B4C8'], food: 'leafy', foodName: tn('עלים'), family: 'jungle', synth: 'cat',
+              stages: [tn('עצלנון קטן'), tn('עצלן צעיר'), tn('עצלן בוגר')], sound: tn('אהההם...'), base: 330 },
+    tiger:   { label: tn('נמר'), name: tn('פסים'), colors: ['#F28C28', '#F4F1EA', '#9B6BE0'], food: 'meat', foodName: tn('בשר'), family: 'jungle', synth: 'dragon',
+              stages: [tn('גור נמרים'), tn('נמר צעיר'), tn('נמר בוגר')], sound: tn('רררר!'), base: 300 },
+    alien:   { label: tn('חייזר'), name: tn('זיגי'), colors: ['#7ED957', '#B07CF0', '#5FC8E8'], food: 'starcookie', foodName: tn('עוגיות כוכבים'), family: 'space',
+              stages: [tn('חייזרון קטן'), tn('חייזר צעיר'), tn('חייזר בוגר')], sound: tn('בליפ בלופ!'), base: 640 },
+    robodog: { label: tn('כלב רובוט'), name: tn('בולט'), colors: ['#B8C4D0', '#F2B84B', '#6FA8DC'], food: 'battery', foodName: tn('סוללות'), family: 'space', synth: 'dog',
+              stages: [tn('רובוטון קטן'), tn('כלב רובוט צעיר'), tn('כלב רובוט בוגר')], sound: tn('ביפ ביפ הב!'), base: 320 },
+    octopus: { label: tn('תמנון חלל'), name: tn('אינקי'), colors: ['#FF7FA8', '#9B6BE0', '#FF9A3C'], food: 'glowfruit', foodName: tn('פרי זוהר'), family: 'space', synth: 'rabbit',
+              stages: [tn('תמנונון קטן'), tn('תמנון צעיר'), tn('תמנון בוגר')], sound: tn('בלוב בלוב!'), base: 470 },
+    penguin: { label: tn('פינגווין אסטרונאוט'), name: tn('פיפו'), colors: ['#2E3A55', '#3A3646', '#5A6FA8'], food: 'icefish', foodName: tn('דג קפוא'), family: 'space', synth: 'parrot',
+              stages: [tn('פינגווינון קטן'), tn('פינגווין צעיר'), tn('פינגווין בוגר')], sound: tn('קוואק!'), base: 520 },
   };
   const TREATS = [
-    { id: 'cookie',   name: 'עוגייה', price: 3,  hunger: 12, happy: 10 },
-    { id: 'icecream', name: 'גלידה',  price: 6,  hunger: 10, happy: 18 },
-    { id: 'cake',     name: 'עוגה',   price: 10, hunger: 25, happy: 25 },
+    { id: 'cookie',   name: tn('עוגייה'), price: 3,  hunger: 12, happy: 10 },
+    { id: 'icecream', name: tn('גלידה'),  price: 6,  hunger: 10, happy: 18 },
+    { id: 'cake',     name: tn('עוגה'),   price: 10, hunger: 25, happy: 25 },
   ];
   // Mitzi's menu: 30 foods, the first costs 1 coin and each next one costs 5 more (1, 5, 10 ... 145).
   // Pricier food fills more and makes the pet happier.
   const CAT_MENU = [
-    ['cracker', 'קרקר'], ['apple', 'תפוח'], ['banana', 'בננה'], ['grapes', 'ענבים'], ['cookie', 'עוגייה'],
-    ['egg', 'ביצה'], ['strawberry', 'תות'], ['milk', 'חלב'], ['cheese', 'גבינה'], ['tuna', 'טונה'],
-    ['hotdog', 'נקניקייה'], ['sandwich', 'כריך'], ['pasta', 'פסטה'], ['chicken', 'עוף'], ['salmon', 'סלמון'],
-    ['pizza', 'פיצה'], ['burger', 'המבורגר'], ['fries', 'צ\'יפס'], ['schnitzel', 'שניצל'], ['icecream', 'גלידה'],
-    ['shawarma', 'שווארמה'], ['sushi', 'סושי'], ['pancakes', 'פנקייק'], ['donut', 'דונאט'], ['skewer', 'שיפוד'],
-    ['cake', 'עוגה'], ['steak', 'סטייק'], ['lobster', 'לובסטר'], ['chococake', 'עוגת שוקולד'], ['feast', 'ארוחת מלכים'],
+    ['cracker', tn('קרקר')], ['apple', tn('תפוח')], ['banana', tn('בננה')], ['grapes', tn('ענבים')], ['cookie', tn('עוגייה')],
+    ['egg', tn('ביצה')], ['strawberry', tn('תות')], ['milk', tn('חלב')], ['cheese', tn('גבינה')], ['tuna', tn('טונה')],
+    ['hotdog', tn('נקניקייה')], ['sandwich', tn('כריך')], ['pasta', tn('פסטה')], ['chicken', tn('עוף')], ['salmon', tn('סלמון')],
+    ['pizza', tn('פיצה')], ['burger', tn('המבורגר')], ['fries', tn('צ\'יפס')], ['schnitzel', tn('שניצל')], ['icecream', tn('גלידה')],
+    ['shawarma', tn('שווארמה')], ['sushi', tn('סושי')], ['pancakes', tn('פנקייק')], ['donut', tn('דונאט')], ['skewer', tn('שיפוד')],
+    ['cake', tn('עוגה')], ['steak', tn('סטייק')], ['lobster', tn('לובסטר')], ['chococake', tn('עוגת שוקולד')], ['feast', tn('ארוחת מלכים')],
   ].map(([id, name], i) => ({
     id, name, price: i === 0 ? 1 : i * 5,
     hunger: Math.round(12 + i * 1.6), happy: Math.round(4 + i * 1.5),
@@ -693,64 +738,64 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   // ---- clothes shop: 100 items. Each design comes in a few colors; prices go 1, 5, 10 ... 495 in list order.
   // Slots: hat, glasses, neck, body, back, feet (one item per slot at a time).
   const COLORS = {
-    red:    { hex: '#E8455A', m: 'אדום',  f: 'אדומה',  p: 'אדומים' },
-    blue:   { hex: '#4C9FE6', m: 'כחול',  f: 'כחולה',  p: 'כחולים' },
-    green:  { hex: '#3FB56A', m: 'ירוק',  f: 'ירוקה',  p: 'ירוקים' },
-    yellow: { hex: '#F5C030', m: 'צהוב',  f: 'צהובה',  p: 'צהובים' },
-    pink:   { hex: '#FF8FB1', m: 'ורוד',  f: 'ורודה',  p: 'ורודים' },
-    purple: { hex: '#9B6BE0', m: 'סגול',  f: 'סגולה',  p: 'סגולים' },
-    black:  { hex: '#2E2C3A', m: 'שחור',  f: 'שחורה',  p: 'שחורים' },
-    white:  { hex: '#F4F4F6', m: 'לבן',   f: 'לבנה',   p: 'לבנים' },
-    orange: { hex: '#F28C38', m: 'כתום',  f: 'כתומה',  p: 'כתומים' },
-    brown:  { hex: '#8A5A3B', m: 'חום',   f: 'חומה',   p: 'חומים' },
-    gold:   { hex: '#E8B830', m: 'מזהב',  f: 'מזהב',   p: 'מזהב' },
-    silver: { hex: '#BFC7D2', m: 'מכסף',  f: 'מכסף',   p: 'מכסף' },
+    red:    { hex: '#E8455A', m: tn('אדום'),  f: tn('אדומה'),  p: tn('אדומים') },
+    blue:   { hex: '#4C9FE6', m: tn('כחול'),  f: tn('כחולה'),  p: tn('כחולים') },
+    green:  { hex: '#3FB56A', m: tn('ירוק'),  f: tn('ירוקה'),  p: tn('ירוקים') },
+    yellow: { hex: '#F5C030', m: tn('צהוב'),  f: tn('צהובה'),  p: tn('צהובים') },
+    pink:   { hex: '#FF8FB1', m: tn('ורוד'),  f: tn('ורודה'),  p: tn('ורודים') },
+    purple: { hex: '#9B6BE0', m: tn('סגול'),  f: tn('סגולה'),  p: tn('סגולים') },
+    black:  { hex: '#2E2C3A', m: tn('שחור'),  f: tn('שחורה'),  p: tn('שחורים') },
+    white:  { hex: '#F4F4F6', m: tn('לבן'),   f: tn('לבנה'),   p: tn('לבנים') },
+    orange: { hex: '#F28C38', m: tn('כתום'),  f: tn('כתומה'),  p: tn('כתומים') },
+    brown:  { hex: '#8A5A3B', m: tn('חום'),   f: tn('חומה'),   p: tn('חומים') },
+    gold:   { hex: '#E8B830', m: tn('מזהב'),  f: tn('מזהב'),   p: tn('מזהב') },
+    silver: { hex: '#BFC7D2', m: tn('מכסף'),  f: tn('מכסף'),   p: tn('מכסף') },
   };
   // [kind, slot, name, gender (m/f/p), colors]
   const DESIGNS = [
-    ['socks', 'feet', 'גרביים', 'p', ['white', 'red', 'blue']],
-    ['bow', 'neck', 'פפיון', 'm', ['red', 'blue', 'purple']],
-    ['bandana', 'neck', 'בנדנה', 'f', ['red', 'blue']],
-    ['beanie', 'hat', 'כובע גרב', 'm', ['red', 'green', 'purple', 'yellow']],
-    ['cap', 'hat', 'כובע מצחייה', 'm', ['blue', 'red', 'black', 'green']],
-    ['tshirt', 'body', 'חולצה', 'f', ['red', 'blue', 'yellow', 'green']],
-    ['round', 'glasses', 'משקפיים עגולים', 'p', ['black', 'gold']],
-    ['shoes', 'feet', 'נעליים', 'p', ['red', 'blue', 'black']],
-    ['scarf', 'neck', 'צעיף', 'm', ['red', 'blue', 'green', 'purple']],
-    ['tie', 'neck', 'עניבה', 'f', ['red', 'blue']],
-    ['sunglasses', 'glasses', 'משקפי שמש', 'p', ['black', 'pink']],
-    ['headband', 'hat', 'קשת עם פרח', 'f', ['pink', 'yellow']],
-    ['overalls', 'body', 'אוברול', 'm', ['blue', 'red']],
-    ['hearts', 'glasses', 'משקפי לב', 'p', ['pink', 'red']],
-    ['dress', 'body', 'שמלה', 'f', ['pink', 'purple', 'yellow', 'blue']],
-    ['sweater', 'body', 'סוודר', 'm', ['green', 'red', 'blue']],
-    ['chef', 'hat', 'כובע שף', 'm', ['white']],
-    ['beret', 'hat', 'כומתה', 'f', ['red', 'black']],
-    ['party', 'hat', 'כובע מסיבה', 'm', ['blue', 'pink']],
-    ['stars', 'glasses', 'משקפי כוכבים', 'p', ['yellow', 'purple']],
-    ['collar', 'neck', 'קולר עם פעמון', 'm', ['red', 'blue']],
-    ['backpack', 'back', 'תיק גב', 'm', ['red', 'blue', 'yellow']],
-    ['cowboy', 'hat', 'כובע בוקרים', 'm', ['brown', 'black']],
-    ['flowers', 'hat', 'זר פרחים', 'm', ['pink', 'yellow']],
-    ['tutu', 'body', 'חצאית טוטו', 'f', ['pink', 'purple']],
-    ['pearls', 'neck', 'שרשרת פנינים', 'f', ['white', 'pink']],
-    ['boots', 'feet', 'מגפיים', 'p', ['yellow', 'brown', 'black']],
-    ['pirate', 'hat', 'כובע פיראטים', 'm', ['black']],
-    ['santa', 'hat', 'כובע סנטה', 'm', ['red']],
-    ['tophat', 'hat', 'מגבעת', 'f', ['black', 'purple']],
-    ['cape', 'back', 'גלימה', 'f', ['red', 'blue', 'purple']],
-    ['wizard', 'hat', 'כובע קוסמים', 'm', ['purple', 'blue']],
-    ['hero', 'body', 'חליפת גיבור', 'f', ['blue', 'red']],
-    ['medal', 'neck', 'מדליה', 'f', ['gold', 'silver']],
-    ['viking', 'hat', 'קסדת ויקינגים', 'f', ['silver']],
-    ['tiara', 'hat', 'נזר', 'm', ['silver', 'gold']],
-    ['butterfly', 'back', 'כנפי פרפר', 'p', ['pink', 'blue', 'yellow']],
-    ['halo', 'hat', 'הילה', 'f', ['gold']],
-    ['angel', 'back', 'כנפי מלאך', 'p', ['white']],
-    ['crown', 'hat', 'כתר', 'm', ['gold', 'silver']],
-    ['dragon', 'back', 'כנפי דרקון', 'p', ['green', 'purple']],
-    ['jetpack', 'back', 'תרמיל רחף', 'm', ['silver', 'red', 'gold']],
-    ['kingcape', 'back', 'גלימת מלך', 'f', ['red', 'purple', 'gold']],
+    ['socks', 'feet', tn('גרביים'), 'p', ['white', 'red', 'blue']],
+    ['bow', 'neck', tn('פפיון'), 'm', ['red', 'blue', 'purple']],
+    ['bandana', 'neck', tn('בנדנה'), 'f', ['red', 'blue']],
+    ['beanie', 'hat', tn('כובע גרב'), 'm', ['red', 'green', 'purple', 'yellow']],
+    ['cap', 'hat', tn('כובע מצחייה'), 'm', ['blue', 'red', 'black', 'green']],
+    ['tshirt', 'body', tn('חולצה'), 'f', ['red', 'blue', 'yellow', 'green']],
+    ['round', 'glasses', tn('משקפיים עגולים'), 'p', ['black', 'gold']],
+    ['shoes', 'feet', tn('נעליים'), 'p', ['red', 'blue', 'black']],
+    ['scarf', 'neck', tn('צעיף'), 'm', ['red', 'blue', 'green', 'purple']],
+    ['tie', 'neck', tn('עניבה'), 'f', ['red', 'blue']],
+    ['sunglasses', 'glasses', tn('משקפי שמש'), 'p', ['black', 'pink']],
+    ['headband', 'hat', tn('קשת עם פרח'), 'f', ['pink', 'yellow']],
+    ['overalls', 'body', tn('אוברול'), 'm', ['blue', 'red']],
+    ['hearts', 'glasses', tn('משקפי לב'), 'p', ['pink', 'red']],
+    ['dress', 'body', tn('שמלה'), 'f', ['pink', 'purple', 'yellow', 'blue']],
+    ['sweater', 'body', tn('סוודר'), 'm', ['green', 'red', 'blue']],
+    ['chef', 'hat', tn('כובע שף'), 'm', ['white']],
+    ['beret', 'hat', tn('כומתה'), 'f', ['red', 'black']],
+    ['party', 'hat', tn('כובע מסיבה'), 'm', ['blue', 'pink']],
+    ['stars', 'glasses', tn('משקפי כוכבים'), 'p', ['yellow', 'purple']],
+    ['collar', 'neck', tn('קולר עם פעמון'), 'm', ['red', 'blue']],
+    ['backpack', 'back', tn('תיק גב'), 'm', ['red', 'blue', 'yellow']],
+    ['cowboy', 'hat', tn('כובע בוקרים'), 'm', ['brown', 'black']],
+    ['flowers', 'hat', tn('זר פרחים'), 'm', ['pink', 'yellow']],
+    ['tutu', 'body', tn('חצאית טוטו'), 'f', ['pink', 'purple']],
+    ['pearls', 'neck', tn('שרשרת פנינים'), 'f', ['white', 'pink']],
+    ['boots', 'feet', tn('מגפיים'), 'p', ['yellow', 'brown', 'black']],
+    ['pirate', 'hat', tn('כובע פיראטים'), 'm', ['black']],
+    ['santa', 'hat', tn('כובע סנטה'), 'm', ['red']],
+    ['tophat', 'hat', tn('מגבעת'), 'f', ['black', 'purple']],
+    ['cape', 'back', tn('גלימה'), 'f', ['red', 'blue', 'purple']],
+    ['wizard', 'hat', tn('כובע קוסמים'), 'm', ['purple', 'blue']],
+    ['hero', 'body', tn('חליפת גיבור'), 'f', ['blue', 'red']],
+    ['medal', 'neck', tn('מדליה'), 'f', ['gold', 'silver']],
+    ['viking', 'hat', tn('קסדת ויקינגים'), 'f', ['silver']],
+    ['tiara', 'hat', tn('נזר'), 'm', ['silver', 'gold']],
+    ['butterfly', 'back', tn('כנפי פרפר'), 'p', ['pink', 'blue', 'yellow']],
+    ['halo', 'hat', tn('הילה'), 'f', ['gold']],
+    ['angel', 'back', tn('כנפי מלאך'), 'p', ['white']],
+    ['crown', 'hat', tn('כתר'), 'm', ['gold', 'silver']],
+    ['dragon', 'back', tn('כנפי דרקון'), 'p', ['green', 'purple']],
+    ['jetpack', 'back', tn('תרמיל רחף'), 'm', ['silver', 'red', 'gold']],
+    ['kingcape', 'back', tn('גלימת מלך'), 'f', ['red', 'purple', 'gold']],
   ];
   const SHOP = [];
   for (const [kind, slot, name, g, cols] of DESIGNS) for (const col of cols) {
@@ -777,7 +822,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   });
 
   let state = null;
-  const load = () => { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; };
+  const load = () => { try { const r = localStorage.getItem(KEY); if (r) return relang(JSON.parse(r)); } catch (e) {} return null; };
   const save = () => {
     if (!state) return;
     state.lastSeen = Date.now();
@@ -804,16 +849,16 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     s.clean = clamp(s.clean - drop);
     if (s.sleeping) {
       s.energy = clamp(s.energy + SLEEP_PER_MINUTE * 60 * h);
-      if (s.energy >= 100) { s.sleeping = false; s.spot = null; if (live2) say('בוקר טוב! ישנתי מצוין'); }
+      if (s.energy >= 100) { s.sleeping = false; s.spot = null; if (live2) say(tn('בוקר טוב! ישנתי מצוין')); }
     } else {
       s.energy = clamp(s.energy - drop);
-      if (s.energy <= 0) { s.sleeping = true; if (live2) say('נרדמתי מרוב עייפות...'); }
+      if (s.energy <= 0) { s.sleeping = true; if (live2) say(tn('נרדמתי מרוב עייפות...')); }
     }
-    if (!s.sickBug && Math.random() < 0.03 * h) { s.sickBug = true; if (live2) say('אפצ\'י! אני חושב שהצטננתי...'); }
+    if (!s.sickBug && Math.random() < 0.03 * h) { s.sickBug = true; if (live2) say(tn('אפצ\'י! אני חושב שהצטננתי...')); }
     // health drops too, a bit faster when other bars are empty; medicine in the clinic fills it back
     const low = (s.hunger < 20) + (s.happy < 20) + (s.clean < 20) + (s.energy < 10);
     s.health = clamp(s.health - drop - low * 60 * h);
-    if (s.health < 35 && !s.sickBug) { s.sickBug = true; if (live2) say('אני לא מרגיש טוב... צריך ללכת למרפאה'); }
+    if (s.health < 35 && !s.sickBug) { s.sickBug = true; if (live2) say(tn('אני לא מרגיש טוב... צריך ללכת למרפאה')); }
   }
 
   function catchUp() {
@@ -890,7 +935,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const words = text.split(/\s+/).filter(Boolean).slice(0, 24);
     const a = audio();
     const t0 = a ? a.currentTime + .06 : 0, wall = nowS() + .06;
-    const question = /\?|האם|מה|למה|מי|איפה|מתי|איך/.test(text);
+    const question = /\?|האם|מה|למה|מי|איפה|מתי|איך|^\s*(what|why|who|where|when|how|do|does|is|are|can|will)\b/i.test(text);
     let seed = 0; for (const ch of text) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     let t = 0; syllables = [];
@@ -927,7 +972,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     window.claude.use('tts').then(t => { tts = t; }).catch(() => {});
   }
   function browserVoice() {
-    try { return (speechSynthesis.getVoices() || []).find(v => /^he|^iw/i.test(v.lang)) || null; } catch (e) { return null; }
+    try { return (speechSynthesis.getVoices() || []).find(v => (LANG === 'he' ? /^he|^iw/i : /^en-US/i).test(v.lang)) || (LANG === 'he' ? null : (speechSynthesis.getVoices() || []).find(v => /^en/i.test(v.lang))) || null; } catch (e) { return null; }
   }
   try { speechSynthesis.getVoices(); } catch (e) {}
 
@@ -940,7 +985,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     return {
       start() {
         return new Promise((res, rej) => {
-          rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.continuous = true;
+          rec = new SR(); rec.lang = LANG === 'he' ? 'he-IL' : 'en-US'; rec.interimResults = true; rec.continuous = true;
           rec.onstart = () => { setState('listening'); res(); };
           rec.onresult = e => {
             for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -982,20 +1027,20 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//i.test(ua) || (!/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
     let steps;
     if (inApp) steps = [
-      'המשחק נפתח בתוך אפליקציה אחרת (למשל וואטסאפ), ומשם אי אפשר להתקין.',
-      `לוחצים על כפתור השיתוף ${SHARE} או על "פתח בספארי" / אייקון המצפן`,
-      'כשהמשחק נפתח ב<b>ספארי</b>, לוחצים שוב על "התקנה" במשחק',
+      tn('המשחק נפתח בתוך אפליקציה אחרת (למשל וואטסאפ), ומשם אי אפשר להתקין.'),
+      tl`לוחצים על כפתור השיתוף ${SHARE} או על "פתח בספארי" / אייקון המצפן`,
+      tn('כשהמשחק נפתח ב<b>ספארי</b>, לוחצים שוב על "התקנה" במשחק'),
     ];
     else if (/CriOS/.test(ua)) steps = [
-      `ב-Chrome: לוחצים על כפתור השיתוף ${SHARE} <b>למעלה</b>, בשורת הכתובת`,
-      'גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>',
-      'לוחצים <b>"הוסף"</b>. אם אין את האפשרות הזאת, פותחים את הקישור בספארי',
+      tl`ב-Chrome: לוחצים על כפתור השיתוף ${SHARE} <b>למעלה</b>, בשורת הכתובת`,
+      tn('גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>'),
+      tn('לוחצים <b>"הוסף"</b>. אם אין את האפשרות הזאת, פותחים את הקישור בספארי'),
     ];
     else steps = [
-      `בספארי: לוחצים על כפתור השיתוף ${SHARE} למטה. אם לא רואים אותו, לוחצים קודם על <b>•••</b>`,
-      'גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>',
-      'לוחצים <b>"הוסף"</b>, ואייקון החתול מופיע במסך הבית',
-      'אין "הוספה למסך הבית"? כנראה שהקישור נפתח מוואטסאפ. לוחצים על <b>אייקון המצפן</b> כדי לפתוח בספארי, ומנסים שוב',
+      tl`בספארי: לוחצים על כפתור השיתוף ${SHARE} למטה. אם לא רואים אותו, לוחצים קודם על <b>•••</b>`,
+      tn('גוללים למטה ובוחרים <b>"הוספה למסך הבית"</b>'),
+      tn('לוחצים <b>"הוסף"</b>, ואייקון החתול מופיע במסך הבית'),
+      tn('אין "הוספה למסך הבית"? כנראה שהקישור נפתח מוואטסאפ. לוחצים על <b>אייקון המצפן</b> כדי לפתוח בספארי, ומנסים שוב'),
     ];
     $('iosSteps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
   }
@@ -1034,7 +1079,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     // 2) Claude voice (no pitch control, so the lightest voice and a quicker pace)
     if (tts && !ttsOff) {
       anim.talkUntil = nowS() + 30;
-      tts.speak(text, { language: 'he', voice: V.ttsVoice, rate: V.ttsRate }).then(finish).catch(e => {
+      tts.speak(text, { language: LANG, voice: V.ttsVoice, rate: V.ttsRate }).then(finish).catch(e => {
         if (e && (e.code === 'not_granted' || e.code === 'unavailable')) ttsOff = true;
         if (e && e.code !== 'stopped') fallback(); else finish();
       });
@@ -1057,7 +1102,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!state) return;
     const A = ANIMALS[state.animal], d = ageDay();
     $('petName').textContent = state.name;
-    $('meta').textContent = `${A.stages[stageIdx(d)]} · גיל: ${d} · רמה ${levelOf(state.xp)}${sick() ? ' · חולה' : ''}`; dailyExtras();
+    $('meta').textContent = tl`${A.stages[stageIdx(d)]} · גיל: ${d} · רמה ${levelOf(state.xp)}${sick() ? tn(' · חולה') : ''}`; dailyExtras();
     $('coins').textContent = state.coins;
     for (const k of ['hunger', 'happy', 'energy', 'clean', 'health']) {
       const v = Math.round(state[k]), bar = $('b-' + k);
@@ -1072,7 +1117,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     $('muteBtn').innerHTML = state.muted
       ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
       : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>';
-    $('muteBtn').setAttribute('aria-label', state.muted ? 'הפעלת צלילים' : 'השתקת צלילים');
+    $('muteBtn').setAttribute('aria-label', state.muted ? tn('הפעלת צלילים') : tn('השתקת צלילים'));
   }
   function update() { render(); save(); }
 
@@ -1537,7 +1582,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   // ================= choose screen =================
   // Saved pets: when you switch animals, the pet you leave is kept here (one per animal) and comes back when you pick that animal again.
   const PETS_KEY = 'my-pet-game-pets';
-  const loadPets = () => { try { return JSON.parse(localStorage.getItem(PETS_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const loadPets = () => { try { const P = JSON.parse(localStorage.getItem(PETS_KEY) || '{}') || {}; Object.values(P).forEach(relang); return P; } catch (e) { return {}; } };
   const savePets = p => { try { localStorage.setItem(PETS_KEY, JSON.stringify(p)); } catch (e) {} };
   let choice = { animal: 'cat', color: ANIMALS.cat.colors[0] };
   const previews = [];
@@ -1559,7 +1604,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   // the name can always be changed, also for a saved pet
   function updateStartLabel() {
     const saved = savedPet(choice.animal), name = $('newName').value.trim();
-    $('startBtn').textContent = saved ? `לחזור ל${name || saved.name} (גיל ${saved.playDays || 1})` : 'בואו נתחיל!';
+    $('startBtn').textContent = saved ? tl`לחזור ל${name || saved.name} (גיל ${saved.playDays || 1})` : tn('בואו נתחיל!');
   }
   $('newName').addEventListener('input', updateStartLabel);
   function buildChoose() {
@@ -1567,7 +1612,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     previews.length = 0;
     const pets = loadPets();
     // home animals first, then a gap and a new row for the dragon family
-    const FAMS = [['home', 'חיות הבית 🏠'], ['dragon', 'משפחת הדרקון 🔥'], ['jungle', 'משפחת הג\'ונגל 🌿'], ['space', 'משפחת החלל 🚀']];
+    const FAMS = [['home', tn('חיות הבית 🏠')], ['dragon', tn('משפחת הדרקון 🔥')], ['jungle', tn('משפחת הג\'ונגל 🌿')], ['space', tn('משפחת החלל 🚀')]];
     for (const [fam, title] of FAMS) {
       const hd = document.createElement('div'); hd.className = 'family-title'; hd.textContent = title; box.append(hd);
     for (const [id, A] of Object.entries(ANIMALS)) {
@@ -1575,7 +1620,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       if (A.hidden && !unlocks()[id]) continue;
       const b = document.createElement('button'); b.className = 'animal-card'; b.type = 'button'; b.dataset.id = id;
       const cv = document.createElement('canvas'); const lab = document.createElement('span'), mine = savedPet(id, pets);
-      lab.textContent = mine ? `${mine.name} · גיל ${mine.playDays || 1}` : A.label;
+      lab.textContent = mine ? tl`${mine.name} · גיל ${mine.playDays || 1}` : A.label;
       b.append(cv, lab); box.append(b);
       b.onclick = () => pickAnimal(id);
       previews.push({ id, cv, saved: mine });
@@ -1587,7 +1632,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const s = $('swatches'); s.innerHTML = '';
     for (const col of ANIMALS[choice.animal].colors) {
       const b = document.createElement('button'); b.className = 'swatch'; b.type = 'button'; b.style.background = col;
-      b.setAttribute('aria-label', 'צבע'); b.setAttribute('aria-pressed', String(col === choice.color));
+      b.setAttribute('aria-label', tn('צבע')); b.setAttribute('aria-pressed', String(col === choice.color));
       b.onclick = () => { choice.color = col; buildSwatches(); };
       s.append(b);
     }
@@ -1679,12 +1724,12 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const away = isNew ? 0 : catchUp();
     if (!isNew && checkBirthday()) { render(); save(); return; } // the birthday show says hello afterwards
     render(); save();
-    if (isNew) say(`שלום! אני ${state.name}, ואני ${ANIMALS[state.animal].stages[0]}. תדאגו לי?`, 5000);
+    if (isNew) say(tl`שלום! אני ${state.name}, ואני ${ANIMALS[state.animal].stages[0]}. תדאגו לי?`, 5000);
     else if (away > .25) {
       const need = [];
-      if (state.hunger < 40) need.push('רעב'); if (state.clean < 40) need.push('מלוכלך'); if (sick()) need.push('חולה');
-      say(need.length ? `איפה הייתם? אני ${need.join(' ו')}...` : 'התגעגעתי אליכם!', 5000);
-    } else say(`שלום! זה אני, ${state.name}`, 2500);
+      if (state.hunger < 40) need.push(tn('רעב')); if (state.clean < 40) need.push(tn('מלוכלך')); if (sick()) need.push(tn('חולה'));
+      say(need.length ? tl`איפה הייתם? אני ${need.join(tn(' ו'))}...` : tn('התגעגעתי אליכם!'), 5000);
+    } else say(tl`שלום! זה אני, ${state.name}`, 2500);
   }
 
   // first visit of a new day: one year older + the birthday show
@@ -1721,8 +1766,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const age = ageDay(), A = ANIMALS[state.animal], after = stageIdx(age), before = party.before;
     setTimeout(() => {
       $('party').hidden = true; party = null; render();
-      if (after > before) say(`גדלתי! עכשיו אני ${A.stages[after]}!`, 5000);
-      else say(`יום הולדת! עכשיו אני בן ${age}`, 4000);
+      if (after > before) say(tl`גדלתי! עכשיו אני ${A.stages[after]}!`, 5000);
+      else say(tl`יום הולדת! עכשיו אני בן ${age}`, 4000);
     }, 1300);
   }
   $('party').addEventListener('pointerdown', () => {
@@ -1750,7 +1795,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     // banner
     c.textAlign = 'center'; c.fillStyle = '#FFD166'; c.font = `700 ${Math.min(40, w * .08)}px Fredoka, Rubik, sans-serif`;
-    c.fillText('יום הולדת שמח!', w / 2, h * .14 + 20);
+    c.fillText(tn('יום הולדת שמח!'), w / 2, h * .14 + 20);
     // the pet in a party hat, behind the cake
     const sc = growScale(age) * 1.55, u = 46 * sc, fx = w / 2, fy = h * .74;
     const blowing = t > 2.2 && t < 3.3;
@@ -1801,7 +1846,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   $('recBtn').onclick = toggleRecord;
   function giveMedicine() {
     state.sickBug = false; state.health = 100; state.happy = clamp(state.happy - 4);
-    say('איכס, מר... אבל אני כבר מרגיש יותר טוב. תודה!', 4000);
+    say(tn('איכס, מר... אבל אני כבר מרגיש יותר טוב. תודה!'), 4000);
     update();
   }
   $('singBtn').onclick = () => {
@@ -1809,7 +1854,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const a = audio(), mel = pick(MELODIES), b = ANIMALS[state.animal].base;
     if (a) mel.forEach((s, i) => animalNote(b * Math.pow(2, s / 12), a.currentTime + i * .32, .28));
     anim.singUntil = nowS() + mel.length * .32;
-    say('♪ לה-לה-לה ♪', mel.length * 320);
+    say(tn('♪ לה-לה-לה ♪'), mel.length * 320);
     state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 2); track('sing');
     update();
   };
@@ -1817,20 +1862,20 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (game) return;
     closeSheet();
     state.sleeping = !state.sleeping; if (!state.sleeping) state.spot = null;
-    say(state.sleeping ? 'לילה טוב...' : state.energy < 50 ? 'אני עוד עייף...' : 'ערני ומוכן!');
+    say(state.sleeping ? tn('לילה טוב...') : state.energy < 50 ? tn('אני עוד עייף...') : tn('ערני ומוכן!'));
     if (!state.sleeping) animalCall();
     update();
   }
   function canPlay() {
-    if (state.energy < 15) { closeSheet(); say('אני עייף מדי. אולי קודם לישון?'); return false; }
-    if (sick()) { closeSheet(); say('אני לא מרגיש טוב. צריך תרופה...'); return false; }
+    if (state.energy < 15) { closeSheet(); say(tn('אני עייף מדי. אולי קודם לישון?')); return false; }
+    if (sick()) { closeSheet(); say(tn('אני לא מרגיש טוב. צריך תרופה...')); return false; }
     return true;
   }
   function startStarGame() {
     if (!canPlay()) return;
     closeSheet();
     game = { t: 15, stars: [], caught: 0, spawn: .3 };
-    say('תפסו כמה שיותר כוכבים! כל כוכב שווה מטבע', 2600);
+    say(tn('תפסו כמה שיותר כוכבים! כל כוכב שווה מטבע'), 2600);
     $('hud').hidden = false; $('hud').textContent = ''; update();
   };
   $('muteBtn').onclick = () => { state.muted = !state.muted; if (state.muted) { try { speechSynthesis.cancel(); } catch (e) {} if (tts) tts.stop().catch(() => {}); } update(); };
@@ -1851,17 +1896,17 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   };
 
   function feed(item) {
-    if (state.hunger > 92) { say('אני מפוצץ! אין לי מקום'); return; }
+    if (state.hunger > 92) { say(tn('אני מפוצץ! אין לי מקום')); return; }
     if (item === 'basic') {
       state.hunger = clamp(state.hunger + 25); state.happy = clamp(state.happy + 3); state.clean = clamp(state.clean - 3);
       food = { type: ANIMALS[state.animal].food, y: -20, vy: 0 };
-      say(pick(['יאמי!', 'טעים!', 'מממ, ' + ANIMALS[state.animal].foodName + '!']));
+      say(pick([tn('יאמי!'), tn('טעים!'), tn('מממ, ') + ANIMALS[state.animal].foodName + '!']));
     } else {
       const T = menuFor(state.animal).find(x => x.id === item);
-      if (state.coins < T.price) { say('אין מספיק מטבעות. אפשר להרוויח במשחק!'); return; }
+      if (state.coins < T.price) { say(tn('אין מספיק מטבעות. אפשר להרוויח במשחק!')); return; }
       state.coins -= T.price; state.hunger = clamp(state.hunger + T.hunger); state.happy = clamp(state.happy + T.happy); state.clean = clamp(state.clean - 5);
       food = { type: T.id, y: -20, vy: 0 };
-      say(pick(['וואו, ' + T.name + '!', 'זה הכי טעים בעולם!', 'תודה תודה!']));
+      say(pick([tn('וואו, ') + T.name + '!', tn('זה הכי טעים בעולם!'), tn('תודה תודה!')]));
     }
     sfx.eat(); anim.eatUntil = nowS() + 1.2;
     closeSheet(); update();
@@ -1872,10 +1917,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!owned) {
       if (state.coins < it.price) return;
       state.coins -= it.price; state.owned.push(it.id); state.wear[it.slot] = it.id; sfx.coin(); track('dress');
-      say(`קיבלתי ${it.name}! איך אני נראה?`);
+      say(tl`קיבלתי ${it.name}! איך אני נראה?`);
     } else {
       state.wear[it.slot] = state.wear[it.slot] === it.id ? null : it.id;
-      say(state.wear[it.slot] ? 'יפה לי?' : 'הורדתי');
+      say(state.wear[it.slot] ? tn('יפה לי?') : tn('הורדתי'));
     }
     const keep = $('sheet').scrollTop;
     update(); openSheet('shop', it.slot); $('sheet').scrollTop = keep;
@@ -1887,7 +1932,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function sheetHead(title) {
     const head = document.createElement('div'); head.className = 'sheet-head';
     const h = document.createElement('h2'); h.textContent = title;
-    const x = document.createElement('button'); x.className = 'close'; x.textContent = 'סגירה'; x.onclick = closeSheet;
+    const x = document.createElement('button'); x.className = 'close'; x.textContent = tn('סגירה'); x.onclick = closeSheet;
     head.append(h, x); return head;
   }
   function itemButton(label, priceNum, paint, onClick, opts = {}) {
@@ -1898,17 +1943,17 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const p = document.createElement('span'); p.className = 'price';
     if (opts.priceText) p.textContent = opts.priceText;
     else if (priceNum) { const coin = document.createElement('span'); coin.className = 'coin'; p.append(coin, document.createTextNode(String(priceNum))); }
-    else p.textContent = 'חינם';
+    else p.textContent = tn('חינם');
     // ignore the "ghost click" a phone sends when the finger that opened this menu is lifted over an item
     b.append(c, l, p); b.onclick = e => { if (performance.now() < menuGuardUntil) return; onClick(e); }; b.disabled = !!opts.disabled; return b;
   }
   let menuGuardUntil = 0;
-  const SLOT_NAMES = { body: 'בגדים', hat: 'כובעים', glasses: 'משקפיים', neck: 'לצוואר', back: 'לגב', feet: 'לרגליים' };
+  const SLOT_NAMES = { body: tn('בגדים'), hat: tn('כובעים'), glasses: tn('משקפיים'), neck: tn('לצוואר'), back: tn('לגב'), feet: tn('לרגליים') };
   function openSheet(kind, slot) {
     const sh = $('sheet'); sh.innerHTML = ''; sh.hidden = false; sheetKind = kind;
     if (kind === 'food') {
       const A = ANIMALS[state.animal];
-      sh.append(sheetHead('מה נאכל?'));
+      sh.append(sheetHead(tn('מה נאכל?')));
       const g = document.createElement('div'); g.className = 'items';
       g.append(itemButton(A.foodName, 0, c => drawFood(c, A.food, 36, 36, 26), () => feed('basic')));
       g.classList.add('food-grid');
@@ -1922,29 +1967,29 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     } else if (kind === 'seeds') { seedsPanel(sh, slot);
     } else if (kind === 'profile') {
       // change name and color at any time
-      sh.append(sheetHead('שם וצבע'));
+      sh.append(sheetHead(tn('שם וצבע')));
       const A = ANIMALS[state.animal], wrap = document.createElement('div'); wrap.className = 'profile-row';
-      const lab = document.createElement('label'); lab.htmlFor = 'profName'; lab.textContent = 'שם:';
+      const lab = document.createElement('label'); lab.htmlFor = 'profName'; lab.textContent = tn('שם:');
       const inp = document.createElement('input'); inp.className = 'field'; inp.id = 'profName'; inp.maxLength = 14; inp.value = state.name; inp.autocomplete = 'off';
-      const lab2 = document.createElement('div'); lab2.textContent = 'צבע:';
+      const lab2 = document.createElement('div'); lab2.textContent = tn('צבע:');
       const sw = document.createElement('div'); sw.className = 'swatches'; let col = state.color;
-      const paint = () => { sw.innerHTML = ''; for (const c of A.colors) { const b = document.createElement('button'); b.className = 'swatch'; b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'צבע'); b.setAttribute('aria-pressed', String(c === col)); b.onclick = () => { col = c; state.color = c; paint(); save(); }; sw.append(b); } };
+      const paint = () => { sw.innerHTML = ''; for (const c of A.colors) { const b = document.createElement('button'); b.className = 'swatch'; b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', tn('צבע')); b.setAttribute('aria-pressed', String(c === col)); b.onclick = () => { col = c; state.color = c; paint(); save(); }; sw.append(b); } };
       paint();
-      const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = 'שמירה';
-      ok.onclick = () => { state.name = inp.value.trim() || state.name; state.color = col; update(); closeSheet(); say(`עכשיו קוראים לי ${state.name}!`); };
+      const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = tn('שמירה');
+      ok.onclick = () => { state.name = inp.value.trim() || state.name; state.color = col; update(); closeSheet(); say(tl`עכשיו קוראים לי ${state.name}!`); };
       wrap.append(lab, inp, lab2, sw, ok); sh.append(wrap);
     } else if (kind === 'games') {
-      sh.append(sheetHead('במה נשחק?'));
+      sh.append(sheetHead(tn('במה נשחק?')));
       const g = document.createElement('div'); g.className = 'items';
-      g.append(itemButton('תפיסת כוכבים', 0, c => { star(c, 36, 36, 24, '#FFC93C'); star(c, 16, 18, 8, '#FFD166'); star(c, 58, 56, 7, '#FFD166'); }, startStarGame, { priceText: 'לשחק' }));
-      g.append(itemButton('נסיעה ברכב', 0, c => {
+      g.append(itemButton(tn('תפיסת כוכבים'), 0, c => { star(c, 36, 36, 24, '#FFC93C'); star(c, 16, 18, 8, '#FFD166'); star(c, 58, 56, 7, '#FFD166'); }, startStarGame, { priceText: tn('לשחק') }));
+      g.append(itemButton(tn('נסיעה ברכב'), 0, c => {
         c.fillStyle = '#9DD39A'; c.beginPath(); c.moveTo(0, 60); c.quadraticCurveTo(36, 44, 72, 58); c.lineTo(72, 72); c.lineTo(0, 72); c.fill();
         drawCar(c, 36, 48, -.08, .5, 0, 0);
-      }, () => { if (canPlay()) { closeSheet(); openDrive(); } }, { priceText: 'לשחק' }));
+      }, () => { if (canPlay()) { closeSheet(); openDrive(); } }, { priceText: tn('לשחק') }));
       sh.append(g);
     } else if (kind === 'shop') {
       const list = slot ? SHOP.filter(it => it.slot === slot) : SHOP;
-      sh.append(sheetHead(slot ? `${SLOT_NAMES[slot]} (${list.length})` : `חנות בגדים (${SHOP.length})`));
+      sh.append(sheetHead(slot ? `${SLOT_NAMES[slot]} (${list.length})` : tl`חנות בגדים (${SHOP.length})`));
       const g = document.createElement('div'); g.className = 'items food-grid';
       for (const it of list) {
         const owned = state.owned.includes(it.id), worn = state.wear[it.slot] === it.id;
@@ -1954,10 +1999,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
           const low = it.slot === 'feet' || it.slot === 'body';
           const d = { animal: state.animal, color: state.color, scale: low ? .5 : .4, stage: 2, time: 0, mood: 70, clean: 100, happy: 70, wear };
           drawAnimal(c, 36, low ? 72 : 70, d);
-        }, () => buyOrWear(it), { worn, disabled: !owned && state.coins < it.price, priceText: owned ? (worn ? 'להוריד' : 'ללבוש') : null }));
+        }, () => buyOrWear(it), { worn, disabled: !owned && state.coins < it.price, priceText: owned ? (worn ? tn('להוריד') : tn('ללבוש')) : null }));
       }
       sh.append(g);
-      const n = document.createElement('p'); n.className = 'note'; n.textContent = 'מרוויחים מטבעות במשחק הכוכבים ובמתנה היומית.'; sh.append(n);
+      const n = document.createElement('p'); n.className = 'note'; n.textContent = tn('מרוויחים מטבעות במשחק הכוכבים ובמתנה היומית.'); sh.append(n);
     }
   }
 
@@ -1966,7 +2011,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function setRecUI(on) {
     listening = on;
     $('recBtn').classList.toggle('rec', on);
-    $('recBtn').querySelector('span').textContent = on ? 'מקשיב...' : 'הקלטה';
+    $('recBtn').querySelector('span').textContent = on ? tn('מקשיב...') : tn('הקלטה');
   }
   function stopListening() { clearTimeout(silenceTimer); clearTimeout(capTimer); if (dict && dict.active()) dict.stop().catch(() => {}); }
   function armSilence() { clearTimeout(silenceTimer); silenceTimer = setTimeout(stopListening, 1300); }
@@ -1993,16 +2038,16 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   }
   function toggleRecord() {
     closeSheet(); audio();
-    if (!dict) { animalCall(); say('המיקרופון לא עובד כאן', 2500); return; }
+    if (!dict) { animalCall(); say(tn('המיקרופון לא עובד כאן'), 2500); return; }
     if (dict.active()) { stopListening(); return; }
     heard = '';
     try { speechSynthesis.cancel(); } catch (e) {}
     if (tts) tts.stop().catch(() => {});
-    dict.start({ language: 'he' }).then(() => armSilenceLong()).catch(e => {
+    dict.start({ language: LANG }).then(() => armSilenceLong()).catch(e => {
       setRecUI(false);
-      if (e.code === 'not_granted') say('צריך לאשר את המיקרופון', 3000);
-      else if (e.code === 'unavailable') say('המיקרופון לא עובד כאן', 3000);
-      else if (e.code !== 'stopped') say('לא שמעתי, נסו שוב', 2500);
+      if (e.code === 'not_granted') say(tn('צריך לאשר את המיקרופון'), 3000);
+      else if (e.code === 'unavailable') say(tn('המיקרופון לא עובד כאן'), 3000);
+      else if (e.code !== 'stopped') say(tn('לא שמעתי, נסו שוב'), 2500);
     });
   }
   // nobody spoke at all: stop after 5 seconds
@@ -2030,7 +2075,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         const n = 10 + Math.floor(Math.random() * 11);
         state.coins += n; state.lastGift = today(); state.happy = clamp(state.happy + 5);
         burst(giftPos().x, giftPos().y, 'spark', 24); sfx.tada();
-        say(`מתנה יומית! קיבלתם ${n} מטבעות`, 4000); update(); return;
+        say(tl`מתנה יומית! קיבלתם ${n} מטבעות`, 4000); update(); return;
       }
       if (mateDown(x, y)) return;
       if (eggDown(x, y)) return;
@@ -2063,7 +2108,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const sp = anim.spot; if (!sp) return;
     const u = 46 * sp.sc, px = sp.x, py = sp.y - u * 1.4;
     if (Math.hypot(x - px, y - py) > u * 1.6) return;
-    if (state.sleeping) { anim.squish = 1; return say('זזזז... (שקט, אני ישן)', 1600); }
+    if (state.sleeping) { anim.squish = 1; return say(tn('זזזז... (שקט, אני ישן)'), 1600); }
     // in the home and the yard the pet can be picked up: a short tap pets, press-and-move drags
     if ((world === 'home' || world === 'yard') && anim.fallY == null) {
       anim.press = { x, y, sx: sp.x, sy: sp.y, u }; cv.setPointerCapture(e.pointerId); return;
@@ -2075,7 +2120,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (anim.petCd <= 0) {
       anim.petCd = 1; state.happy = clamp(state.happy + 3); animalCall(); track('pet'); if ((state.tricks || []).length && world === 'home' && Math.random() < .5) doTrick(pick(state.tricks));
       burst(x, y - 10, 'heart', 4);
-      say(pick(['כיף לי!', 'עוד ליטוף!', 'אני אוהב אתכם', ANIMALS[state.animal].sound]), 1600); update();
+      say(pick([tn('כיף לי!'), tn('עוד ליטוף!'), tn('אני אוהב אתכם'), ANIMALS[state.animal].sound]), 1600); update();
     }
   }
   // ---- dragging the pet
@@ -2087,7 +2132,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!D) {
       if (Math.hypot(x - P.x, y - P.y) < 8) return;
       D = anim.drag = { offX: P.sx - P.x, offY: P.sy - P.y, x: P.sx, y: P.sy, lastX: x, lastY: y, lastT: now, vx: 0, turn: 0, prevAng: null, highFor: 0, shakeCd: 0 };
-      say(pick(['וויי! אני עף!', 'הופה!', 'לאן הולכים?']), 1500); animalCall();
+      say(pick([tn('וויי! אני עף!'), tn('הופה!'), tn('לאן הולכים?')]), 1500); animalCall();
     }
     const floor = groundY();
     D.x = Math.max(30, Math.min(W - 30, x + D.offX));
@@ -2102,11 +2147,11 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     }
     if (Math.abs(D.turn) > Math.PI * 4) {
       D.turn = 0;
-      if (now > (anim.dizzyUntil || 0) - 1) { anim.dizzyUntil = now + 3.5; say(pick(['יש לי סחרחורת!', 'הכל מסתובב...', 'די לסובב! סחרחורת!']), 2400); animalCall(); }
+      if (now > (anim.dizzyUntil || 0) - 1) { anim.dizzyUntil = now + 3.5; say(pick([tn('יש לי סחרחורת!'), tn('הכל מסתובב...'), tn('די לסובב! סחרחורת!')]), 2400); animalCall(); }
     }
     // shaking very fast
     const speed = Math.hypot(dx, dy) / dtm;
-    if (speed > 2600 && now > D.shakeCd) { D.shakeCd = now + 2.5; say(pick(['וואי! לאט לאט!', 'אוי, מהר מדי!']), 1500); }
+    if (speed > 2600 && now > D.shakeCd) { D.shakeCd = now + 2.5; say(pick([tn('וואי! לאט לאט!'), tn('אוי, מהר מדי!')]), 1500); }
   });
   const releasePet = () => {
     const P = anim.press; if (!P) return;
@@ -2177,7 +2222,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (cleaned) {
       state.clean = 100; state.happy = clamp(state.happy + 8); state.health = clamp(state.health + 2);
       burst(W / 2, groundY() - 80, 'spark', 16);
-      say(state.animal === 'cat' ? 'מיאו! איזה כיף להיות נקי!' : 'איזה כיף להיות נקי!', 3500);
+      say(state.animal === 'cat' ? tn('מיאו! איזה כיף להיות נקי!') : tn('איזה כיף להיות נקי!'), 3500);
     }
     update();
   }
@@ -2385,8 +2430,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   const BITES = 3;
   function kitchenMenu() {
     const A = ANIMALS[state.animal];
-    const B = basket(), fromGarden = SEEDS.filter(S => B[S.id] > 0).map(S => ({ id: S.id, name: `${S.name} מהגינה (×${B[S.id]})`, price: 0, hunger: 20, happy: 8, garden: true }));
-    const HD = holidayToday(), hf = HD && HOLIDAY_FOOD[HD.id] ? [{ id: HOLIDAY_FOOD[HD.id][0], name: HOLIDAY_FOOD[HD.id][1] + ' לחג', price: 0, hunger: 20, happy: 15 }] : [];
+    const B = basket(), fromGarden = SEEDS.filter(S => B[S.id] > 0).map(S => ({ id: S.id, name: tl`${S.name} מהגינה (×${B[S.id]})`, price: 0, hunger: 20, happy: 8, garden: true }));
+    const HD = holidayToday(), hf = HD && HOLIDAY_FOOD[HD.id] ? [{ id: HOLIDAY_FOOD[HD.id][0], name: HOLIDAY_FOOD[HD.id][1] + tn(' לחג'), price: 0, hunger: 20, happy: 15 }] : [];
     return [...hf, ...fromGarden, { id: A.food, name: A.foodName, price: 0, hunger: 25, happy: 3 }, ...menuFor(state.animal)];
   }
   function kitchenLayout() {
@@ -2411,7 +2456,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     kitchen.L = kitchenLayout();
     $('kitchenCoins').textContent = state.coins;
     $('kMenu').hidden = true; $('kBubble').hidden = true;
-    if (state.hunger < 40) setTimeout(() => kSay('אני רעב!'), 400);
+    if (state.hunger < 40) setTimeout(() => kSay(tn('אני רעב!')), 400);
   }
   function closeKitchen() {
     if (!kitchen) return;
@@ -2434,7 +2479,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   function openFridgeMenu() {
     menuGuardUntil = performance.now() + 600;
-    kitchen.menu = true; sfx.pop(); $('kMenu').querySelector('h2').textContent = 'מה נאכל?';
+    kitchen.menu = true; sfx.pop(); $('kMenu').querySelector('h2').textContent = tn('מה נאכל?');
     const box = $('kItems'); box.innerHTML = '';
     for (const T of kitchenMenu()) {
       box.append(itemButton(T.name, T.price, c => drawFood(c, T.id, 36, 36, 32), () => buyFood(T), { disabled: state.coins < T.price }));
@@ -2459,9 +2504,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       kitchen.drag = true; kitchen.off = { x: f.x - p.x, y: f.y - p.y };
       kcv.setPointerCapture(e.pointerId); return;
     }
-    const PR = potRect(L); if (p.x > PR.x - 14 && p.x < PR.x + PR.w + 14 && p.y > PR.y - 20 && p.y < PR.y + PR.h + 30) { if (f) { kSay("קודם את זה!"); return; } openRecipes(); return; }
+    const PR = potRect(L); if (p.x > PR.x - 14 && p.x < PR.x + PR.w + 14 && p.y > PR.y - 20 && p.y < PR.y + PR.h + 30) { if (f) { kSay(tn("קודם את זה!")); return; } openRecipes(); return; }
     if (p.x > L.fx - 10 && p.x < L.fx + L.fw + 10 && p.y > L.fy - 10 && p.y < L.floorY) {
-      if (f) { kSay('קודם את זה!'); kitchen.squish = 1; return; }
+      if (f) { kSay(tn('קודם את זה!')); kitchen.squish = 1; return; }
       openFridgeMenu(); return;
     }
     if (Math.hypot(p.x - L.cx, p.y - (L.base + L.g.hy)) < L.g.hr * 1.4) { animalCall(); kitchen.squish = 1; }
@@ -2476,7 +2521,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function takeBite(time) {
     const k = kitchen, f = k.food, L = k.L;
     if (f.bites === 0 && state.hunger > 92) {
-      if (time > k.refuseUntil) { k.refuseUntil = time + 1.2; k.squish = 1; kSay('אני מפוצץ! אין מקום'); animalCall(); }
+      if (time > k.refuseUntil) { k.refuseUntil = time + 1.2; k.squish = 1; kSay(tn('אני מפוצץ! אין מקום')); animalCall(); }
       return;
     }
     f.bites++; k.chompUntil = time + .35; k.biteCd = .5; sfx.eat();
@@ -2486,7 +2531,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       state.hunger = clamp(state.hunger + T.hunger); state.happy = clamp(state.happy + T.happy); state.clean = clamp(state.clean - 3);
       k.food = null; k.drag = false; save();
       for (let i = 0; i < 5; i++) k.parts.push({ x: L.mouth.x + (Math.random() - .5) * 40, y: L.mouth.y - L.g.hr, vx: (Math.random() - .5) * 60, vy: -60 - Math.random() * 60, life: 1, type: 'heart' });
-      setTimeout(() => { if (kitchen) { animalCall(); kSay(pick(['יאמי!', 'טעים!', 'עוד!', 'תודה!'])); } }, 300);
+      setTimeout(() => { if (kitchen) { animalCall(); kSay(pick([tn('יאמי!'), tn('טעים!'), tn('עוד!'), tn('תודה!')])); } }, 300);
     }
   }
 
@@ -2603,29 +2648,29 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   const FISH = { SPEED: 420, LIVES: 3, GOLD_CHANCE: .08 };
   // what falls from the sky depends on the animal
   const FALL_ITEMS = {
-    cat:    { type: 'fish',   name: 'דגים',     champ: 'וואו! אלוף הדגים!' },
-    dog:    { type: 'bone',   name: 'עצמות',    champ: 'וואו! אלוף העצמות!' },
-    rabbit: { type: 'carrot', name: 'גזרים',    champ: 'וואו! אלוף הגזרים!' },
-    parrot: { type: 'seeds',  name: 'גרעינים',  champ: 'וואו! אלוף הגרעינים!' },
-    dragon: { type: 'chili',  name: 'פלפלים',   champ: 'וואו! אלוף הפלפלים החריפים!' },
-    unicorn: { type: 'apple', name: 'תפוחים', champ: 'וואו! אלוף התפוחים!' },
-    dino:    { type: 'lavafruit', name: 'פירות לבה', champ: 'וואו! אלוף פירות הלבה!' },
-    monster: { type: 'coals', name: 'גחלים', champ: 'וואו! אלוף הגחלים!' },
-    phoenix: { type: 'fireseeds', name: 'זרעי אש', champ: 'וואו! אלוף זרעי האש!' },
-    serpent: { type: 'crystals', name: 'קריסטלים', champ: 'וואו! אלוף הקריסטלים!' },
-    panda:   { type: 'bamboo', name: 'במבוק', champ: 'וואו! אלוף הבמבוק!' },
-    monkey:  { type: 'bananas', name: 'בננות', champ: 'וואו! אלוף הבננות!' },
-    elephant: { type: 'peanuts', name: 'בוטנים', champ: 'וואו! אלוף הבוטנים!' },
-    croc:    { type: 'fish', name: 'דגים', champ: 'וואו! אלוף הדגים!' },
-    sloth:   { type: 'leafy', name: 'עלים', champ: 'וואו! אלוף העלים!' },
-    tiger:   { type: 'meat', name: 'בשר', champ: 'וואו! אלוף הבשר!' },
-    alien:   { type: 'starcookie', name: 'עוגיות כוכבים', champ: 'וואו! אלוף עוגיות הכוכבים!' },
-    robodog: { type: 'bone', name: 'עצמות', champ: 'וואו! אלוף העצמות!' },
-    octopus: { type: 'glowfruit', name: 'פירות זוהר', champ: 'וואו! אלוף פירות הזוהר!' },
-    penguin: { type: 'fish', name: 'דגים', champ: 'וואו! אלוף הדגים!' },
+    cat:    { type: 'fish',   name: tn('דגים'),     champ: tn('וואו! אלוף הדגים!') },
+    dog:    { type: 'bone',   name: tn('עצמות'),    champ: tn('וואו! אלוף העצמות!') },
+    rabbit: { type: 'carrot', name: tn('גזרים'),    champ: tn('וואו! אלוף הגזרים!') },
+    parrot: { type: 'seeds',  name: tn('גרעינים'),  champ: tn('וואו! אלוף הגרעינים!') },
+    dragon: { type: 'chili',  name: tn('פלפלים'),   champ: tn('וואו! אלוף הפלפלים החריפים!') },
+    unicorn: { type: 'apple', name: tn('תפוחים'), champ: tn('וואו! אלוף התפוחים!') },
+    dino:    { type: 'lavafruit', name: tn('פירות לבה'), champ: tn('וואו! אלוף פירות הלבה!') },
+    monster: { type: 'coals', name: tn('גחלים'), champ: tn('וואו! אלוף הגחלים!') },
+    phoenix: { type: 'fireseeds', name: tn('זרעי אש'), champ: tn('וואו! אלוף זרעי האש!') },
+    serpent: { type: 'crystals', name: tn('קריסטלים'), champ: tn('וואו! אלוף הקריסטלים!') },
+    panda:   { type: 'bamboo', name: tn('במבוק'), champ: tn('וואו! אלוף הבמבוק!') },
+    monkey:  { type: 'bananas', name: tn('בננות'), champ: tn('וואו! אלוף הבננות!') },
+    elephant: { type: 'peanuts', name: tn('בוטנים'), champ: tn('וואו! אלוף הבוטנים!') },
+    croc:    { type: 'fish', name: tn('דגים'), champ: tn('וואו! אלוף הדגים!') },
+    sloth:   { type: 'leafy', name: tn('עלים'), champ: tn('וואו! אלוף העלים!') },
+    tiger:   { type: 'meat', name: tn('בשר'), champ: tn('וואו! אלוף הבשר!') },
+    alien:   { type: 'starcookie', name: tn('עוגיות כוכבים'), champ: tn('וואו! אלוף עוגיות הכוכבים!') },
+    robodog: { type: 'bone', name: tn('עצמות'), champ: tn('וואו! אלוף העצמות!') },
+    octopus: { type: 'glowfruit', name: tn('פירות זוהר'), champ: tn('וואו! אלוף פירות הזוהר!') },
+    penguin: { type: 'fish', name: tn('דגים'), champ: tn('וואו! אלוף הדגים!') },
   };
   // any animal without its own line catches its own food, never the cat's fish
-  const fallInfo = () => { const a = state.animal; if (FALL_ITEMS[a]) return FALL_ITEMS[a]; const A = ANIMALS[a]; return A ? { type: A.food, name: A.foodName, champ: 'וואו! אלוף ה' + A.foodName + '!' } : FALL_ITEMS.cat; };
+  const fallInfo = () => { const a = state.animal; if (FALL_ITEMS[a]) return FALL_ITEMS[a]; const A = ANIMALS[a]; return A ? { type: A.food, name: A.foodName, champ: tn('וואו! אלוף ה') + A.foodName + '!' } : FALL_ITEMS.cat; };
   // one falling thing; a golden one glows and sparkles
   function drawFallItem(c, type, x, y, rot, gold, s = 1) {
     if (type === 'fish') { drawFishItem(c, x, y, rot, gold, s); return; }
@@ -2667,7 +2712,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   }
   $('fishClose').onclick = () => { if (fishg && !fishg.over) finishFish(); closeFish(); };
   $('fishHome').onclick = closeFish;
-  $('fishAgain').onclick = () => { if (state.energy < 15) { closeFish(); say('אני עייף מדי. אולי קודם לישון?'); return; } openFish(); };
+  $('fishAgain').onclick = () => { if (state.energy < 15) { closeFish(); say(tn('אני עייף מדי. אולי קודם לישון?')); return; } openFish(); };
   window.addEventListener('resize', () => { if (fishg) fishLayout(); });
   // controls
   function bindHold(el, key) {
@@ -2699,10 +2744,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const F = fishg; F.over = nowS(); track('game'); track('catch', F.caught);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + Math.floor(F.caught / 2)));
     update();
-    $('fishEndTitle').textContent = F.caught >= 25 ? fallInfo().champ : F.caught >= 10 ? 'כל הכבוד!' : 'נגמרו הלבבות';
+    $('fishEndTitle').textContent = F.caught >= 25 ? fallInfo().champ : F.caught >= 10 ? tn('כל הכבוד!') : tn('נגמרו הלבבות');
     $('fishEndCount').textContent = F.caught;
     $('fishEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
-    $('fishEndCoins').append(coin, document.createTextNode(`+${F.coins} מטבעות`));
+    $('fishEndCoins').append(coin, document.createTextNode(tl`+${F.coins} מטבעות`));
     animalCall();
   }
   function drawFishItem(c, x, y, rot, gold, s = 1) {
@@ -2802,7 +2847,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function closeFly() { $('flyg').hidden = true; flyg = null; update(); }
   $('flyClose').onclick = () => { if (flyg && !flyg.over && flyg.started) finishFly(); closeFly(); };
   $('flyHome').onclick = closeFly;
-  $('flyAgain').onclick = () => { if (state.energy < 15) { closeFly(); say('אני עייף מדי. אולי קודם לישון?'); return; } openFly(); };
+  $('flyAgain').onclick = () => { if (state.energy < 15) { closeFly(); say(tn('אני עייף מדי. אולי קודם לישון?')); return; } openFly(); };
   window.addEventListener('resize', () => { if (flyg) flyLayout(); });
   const flyPress = on => { if (!flyg || flyg.over) return; flyg.holding = on; if (on) { flyg.started = true; audio(); } };
   flcv.addEventListener('pointerdown', e => { e.preventDefault(); flcv.setPointerCapture(e.pointerId); flyPress(true); });
@@ -2815,10 +2860,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function finishFly() {
     const F = flyg; F.over = nowS(); F.holding = false; track('game'); trackBest('flyBest', F.score);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + F.score)); update();
-    $('flyEndTitle').textContent = F.score >= 20 ? 'וואו! דרקון אלוף!' : F.score >= 8 ? 'כל הכבוד!' : 'אוי! התנגשנו';
+    $('flyEndTitle').textContent = F.score >= 20 ? tn('וואו! דרקון אלוף!') : F.score >= 8 ? tn('כל הכבוד!') : tn('אוי! התנגשנו');
     $('flyEndScore').textContent = F.score;
     $('flyEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
-    $('flyEndCoins').append(coin, document.createTextNode(`+${F.score * 10} מטבעות`));
+    $('flyEndCoins').append(coin, document.createTextNode(tl`+${F.score * 10} מטבעות`));
     animalCall(); const a = audio(); if (a) tone(180, a.currentTime, .35, 'triangle', .12, .5);
   }
   function drawTower(c, x, y0, y1, w, capDown) {
@@ -2895,7 +2940,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     });
     if (!F.started) {
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '700 22px Fredoka, Rubik, sans-serif';
-      c.fillText('לחצו והחזיקו כדי לעוף!', w / 2, h * .2);
+      c.fillText(tn('לחצו והחזיקו כדי לעוף!'), w / 2, h * .2);
       hintRing(c, F.x, F.y, 46, time, 'rgba(255,255,255,.9)');
     }
   }
@@ -2946,7 +2991,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   $('driveClose').onclick = () => { if (drive && !drive.over) finishDrive(false); closeDrive(); };
   $('driveHome').onclick = closeDrive;
   $('driveAgain').onclick = () => {
-    if (state.energy < 15) { closeDrive(); say('אני עייף מדי. אולי קודם לישון?'); return; }
+    if (state.energy < 15) { closeDrive(); say(tn('אני עייף מדי. אולי קודם לישון?')); return; }
     openDrive();
   };
   window.addEventListener('resize', () => { if (drive) driveLayout(); });
@@ -3038,7 +3083,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     state.energy = clamp(state.energy - 8); state.hunger = clamp(state.hunger - 5); state.happy = clamp(state.happy + Math.min(12, 3 + d.got));
     if (flipped) { animalCall(); const a = audio(); if (a) { tone(400, a.currentTime, .3, 'triangle', .12, .5); } }
     update();
-    $('driveEndTitle').textContent = d.got >= 20 ? 'וואו! איזו נסיעה!' : 'אוי! התהפכנו';
+    $('driveEndTitle').textContent = d.got >= 20 ? tn('וואו! איזו נסיעה!') : tn('אוי! התהפכנו');
     $('driveEndStars').textContent = d.got;
   }
 
@@ -3392,12 +3437,12 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (clinic.drag === 'spoon' && Math.hypot(T.spoon.x - mouth.x, T.spoon.y - mouth.y) < G.hr * .8 + 14) {
       clinic.drag = null;
       if (sick()) { giveMedicine(); clinic.yuckUntil = t + 1.4; sfx.eat(); burst(mouth.x, mouth.y - G.hr, 'spark', 14); setTimeout(() => { sfx.tada(); animalCall(); }, 1400); }
-      else { anim.squish = 1; say('אני לא חולה! לא צריך תרופה'); animalCall(); }
+      else { anim.squish = 1; say(tn('אני לא חולה! לא צריך תרופה')); animalCall(); }
     }
     // thermometer: hold it at the mouth for a moment
     if (clinic.drag === 'thermo' && Math.hypot(T.thermo.x - mouth.x, T.thermo.y - mouth.y) < G.hr * .8 + 14) {
       clinic.hold = (clinic.hold || 0) + dt;
-      if (clinic.hold > .9) { clinic.drag = null; clinic.hold = 0; clinic.temp = sick() ? 39.2 : 36.6; clinic.tempUntil = t + 3.5; sfx.pop(); say(sick() ? 'חם לי... אני חולה' : 'אני בריא!', 2500); }
+      if (clinic.hold > .9) { clinic.drag = null; clinic.hold = 0; clinic.temp = sick() ? 39.2 : 36.6; clinic.tempUntil = t + 3.5; sfx.pop(); say(sick() ? tn('חם לי... אני חולה') : tn('אני בריא!'), 2500); }
     } else if (clinic) clinic.hold = 0;
     drawSpoon(ctx, T.spoon.x, T.spoon.y);
     drawThermo(ctx, T.thermo.x, T.thermo.y, sick());
@@ -3536,29 +3581,29 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // ---- furniture the player can buy and place (home decor)
   const DECOR = [
-    ['ball', 'כדור', 8, 'floor', 28, 28, (c, x, y, t) => { c.fillStyle = '#E8455A'; circ(c, x, y - 14, 14); c.fillStyle = '#FFFFFF'; ell(c, x - 3, y - 18, 5, 12, .4); c.fillStyle = '#4C9FE6'; ell(c, x + 6, y - 12, 3, 9, .4); }],
-    ['cactus', 'קקטוס', 10, 'floor', 32, 56, (c, x, y) => { rrect(c, x - 8, y - 50, 16, 34, 8, '#5DB04F'); rrect(c, x - 18, y - 40, 8, 16, 4, '#5DB04F'); rrect(c, x + 10, y - 44, 8, 14, 4, '#5DB04F'); poly(c, [[x - 14, y - 16], [x + 14, y - 16], [x + 10, y], [x - 10, y]], '#C46A3E'); c.fillStyle = '#FF8FB1'; circ(c, x, y - 52, 4); }],
-    ['bowl', 'קערת אוכל', 12, 'floor', 44, 20, (c, x, y) => { poly(c, [[x - 22, y - 16], [x + 22, y - 16], [x + 16, y], [x - 16, y]], '#4C9FE6'); c.fillStyle = '#C98B4C'; ell(c, x, y - 16, 20, 5); }],
-    ['picture', 'תמונה', 15, 'wall', 64, 48, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 32, y - 24, 64, 48); c.fillStyle = '#FFF4E4'; c.fillRect(x - 26, y - 18, 52, 36); drawFood(c, ANIMALS[state.animal].food, x, y, 14); }],
-    ['rug', 'שטיח', 15, 'floor', 150, 26, (c, x, y) => { c.fillStyle = '#C9504A'; ell(c, x, y - 12, 75, 14); c.fillStyle = '#F0A46A'; ell(c, x, y - 12, 58, 9); c.fillStyle = '#C9504A'; ell(c, x, y - 12, 34, 5); }],
-    ['plant', 'עציץ', 18, 'floor', 44, 80, (c, x, y) => { c.fillStyle = '#4E9A5A'; for (const [dx, dy, r] of [[-10, -50, .5], [8, -56, -.4], [0, -66, 0], [-14, -36, .9], [12, -38, -.9]]) ell(c, x + dx, y + dy, 7, 18, r); poly(c, [[x - 16, y - 26], [x + 16, y - 26], [x + 12, y], [x - 12, y]], '#C46A3E'); }],
-    ['starposter', 'פוסטר כוכבים', 20, 'wall', 56, 72, (c, x, y) => { rrect(c, x - 28, y - 36, 56, 72, 4, '#2E3A6E'); star(c, x, y - 6, 14, '#FFD166'); star(c, x - 14, y + 18, 5, '#FFFFFF'); star(c, x + 15, y - 24, 4, '#FFFFFF'); }],
-    ['clock', 'שעון', 22, 'wall', 46, 46, (c, x, y) => { c.fillStyle = '#8A5A3B'; circ(c, x, y, 23); c.fillStyle = '#FFFDF6'; circ(c, x, y, 18); const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * Math.PI * 2, m = d.getMinutes() / 60 * Math.PI * 2; c.strokeStyle = '#23213D'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(h) * 9, y - Math.cos(h) * 9); c.moveTo(x, y); c.lineTo(x + Math.sin(m) * 14, y - Math.cos(m) * 14); c.stroke(); }],
-    ['window', 'חלון', 30, 'wall', 100, 88, (c, x, y) => { const sky = c.createLinearGradient(0, y - 42, 0, y + 42); sky.addColorStop(0, '#F7A26B'); sky.addColorStop(1, '#FFD9A0'); c.fillStyle = sky; c.fillRect(x - 48, y - 42, 96, 84); c.fillStyle = '#FFE48A'; circ(c, x - 14, y + 16, 12); c.strokeStyle = '#FFF4E4'; c.lineWidth = 5; c.strokeRect(x - 48, y - 42, 96, 84); c.beginPath(); c.moveTo(x, y - 42); c.lineTo(x, y + 42); c.moveTo(x - 48, y); c.lineTo(x + 48, y); c.stroke(); c.fillStyle = '#C9504A'; c.fillRect(x - 64, y - 50, 18, 104); c.fillRect(x + 46, y - 50, 18, 104); }],
-    ['teddy', 'דובי', 30, 'floor', 50, 60, (c, x, y) => { const b = '#B07A4C'; c.fillStyle = b; ell(c, x, y - 18, 18, 18); circ(c, x, y - 44, 14); circ(c, x - 12, y - 56, 6); circ(c, x + 12, y - 56, 6); circ(c, x - 18, y - 6, 7); circ(c, x + 18, y - 6, 7); c.fillStyle = '#E8C9A0'; ell(c, x, y - 40, 7, 5); ell(c, x, y - 16, 10, 10); c.fillStyle = '#23213D'; circ(c, x - 5, y - 47, 2); circ(c, x + 5, y - 47, 2); circ(c, x, y - 42, 2); }],
-    ['shelf', 'מדף ספרים', 35, 'wall', 96, 44, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 48, y + 14, 96, 8); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0', '#F28C38'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 44 + i * 14, y - 18 + (i % 2) * 6, 11, 32 - (i % 2) * 6); }); }],
-    ['garland', 'שרשרת אורות', 40, 'wall', 170, 34, (c, x, y, t) => { c.strokeStyle = '#3E3A44'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 85, y - 12); c.quadraticCurveTo(x, y + 26, x + 85, y - 12); c.stroke(); const cols = ['#FF6F91', '#FFD166', '#6FD3FF', '#7EE08A']; for (let i = 0; i < 9; i++) { const u = i / 8, px = x - 85 + u * 170, py = y - 12 + 4 * 19 * u * (1 - u); c.globalAlpha = .55 + .45 * Math.sin((t || 0) * 4 + i); c.fillStyle = cols[i % 4]; ell(c, px, py + 6, 4, 6); c.globalAlpha = 1; } }],
-    ['toybox', 'תיבת צעצועים', 45, 'floor', 76, 56, (c, x, y) => { rrect(c, x - 38, y - 42, 76, 42, 6, '#4C9FE6'); rrect(c, x - 40, y - 50, 80, 12, 5, '#3B82C4'); c.fillStyle = '#E8455A'; circ(c, x - 18, y - 54, 9); poly(c, [[x + 6, y - 50], [x + 22, y - 66], [x + 30, y - 50]], '#F5C030'); star(c, x, y - 22, 8, '#FFD166'); }],
-    ['floorlamp', 'מנורה עומדת', 50, 'floor', 44, 150, (c, x, y) => { c.fillStyle = '#5A4A3A'; c.fillRect(x - 2, y - 120, 4, 116); ell(c, x, y - 3, 16, 4); poly(c, [[x - 20, y - 112], [x + 20, y - 112], [x + 12, y - 142], [x - 12, y - 142]], '#F5C030'); }],
-    ['beanbag', 'פוף', 55, 'floor', 76, 52, (c, x, y) => { c.fillStyle = '#9B6BE0'; ell(c, x, y - 22, 38, 24); c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, x - 10, y - 32, 14, 7, -.3); }],
-    ['armchair', 'כורסה', 70, 'floor', 96, 84, (c, x, y) => { rrect(c, x - 40, y - 82, 80, 52, 14, '#3FB56A'); rrect(c, x - 48, y - 46, 96, 36, 10, '#35A05D'); rrect(c, x - 50, y - 58, 18, 46, 8, '#2E8F52'); rrect(c, x + 32, y - 58, 18, 46, 8, '#2E8F52'); c.fillStyle = '#5A4A3A'; c.fillRect(x - 40, y - 10, 6, 10); c.fillRect(x + 34, y - 10, 6, 10); }],
-    ['fishbowl', 'אקווריום קטן', 75, 'floor', 54, 70, (c, x, y, t) => { rrect(c, x - 20, y - 22, 40, 22, 4, '#8A5A3B'); c.fillStyle = 'rgba(160,215,245,.75)'; circ(c, x, y - 46, 24); drawFishItem(c, x + Math.sin((t || 0) * 1.5) * 8, y - 46, 0, false, .45); c.fillStyle = 'rgba(255,255,255,.5)'; ell(c, x - 10, y - 56, 4, 7, -.5); }],
-    ['guitar', 'גיטרה', 85, 'floor', 40, 110, (c, x, y) => { c.fillStyle = '#C46A3E'; ell(c, x, y - 22, 18, 20); ell(c, x, y - 50, 13, 14); c.fillStyle = '#3A2A22'; circ(c, x, y - 34, 6); c.fillRect(x - 3, y - 104, 6, 56); c.fillStyle = '#5A4A3A'; c.fillRect(x - 6, y - 110, 12, 10); }],
-    ['desk', 'שולחן כתיבה', 90, 'floor', 120, 84, (c, x, y) => { c.fillStyle = '#8F5A39'; c.fillRect(x - 60, y - 66, 120, 10); c.fillRect(x - 56, y - 56, 8, 56); c.fillRect(x + 48, y - 56, 8, 56); rrect(c, x + 10, y - 56, 36, 30, 3, '#7A4C30'); c.fillStyle = '#F5C030'; ell(c, x - 26, y - 70, 10, 4); poly(c, [[x - 34, y - 86], [x - 18, y - 86], [x - 14, y - 72], [x - 38, y - 72]], '#E8455A'); }],
-    ['bookshelf', 'כוננית', 100, 'floor', 80, 140, (c, x, y) => { rrect(c, x - 40, y - 140, 80, 140, 4, '#8F5A39'); for (let r = 0; r < 4; r++) { c.fillStyle = '#6B4229'; c.fillRect(x - 34, y - 132 + r * 34, 68, 30); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 32 + i * 13, y - 128 + r * 34 + (i + r) % 3 * 3, 10, 26 - (i + r) % 3 * 3); }); } }],
-    ['sofa', 'ספה', 130, 'floor', 170, 86, (c, x, y) => { rrect(c, x - 76, y - 84, 152, 50, 16, '#E8735A'); rrect(c, x - 84, y - 48, 168, 38, 12, '#D9634A'); rrect(c, x - 88, y - 64, 22, 54, 10, '#C9533B'); rrect(c, x + 66, y - 64, 22, 54, 10, '#C9533B'); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x - 2, y - 80, 4, 40); c.fillStyle = '#5A4A3A'; c.fillRect(x - 74, y - 10, 8, 10); c.fillRect(x + 66, y - 10, 8, 10); }],
-    ['tv', 'טלוויזיה', 150, 'wall', 116, 74, (c, x, y, t) => { rrect(c, x - 58, y - 37, 116, 74, 8, '#23213D'); const g2 = c.createLinearGradient(x - 50, 0, x + 50, 0); g2.addColorStop(0, '#6FD3FF'); g2.addColorStop(1, '#9B6BE0'); c.fillStyle = g2; c.fillRect(x - 50, y - 29, 100, 58); star(c, x + Math.sin((t || 0) * 1.3) * 30, y, 10, '#FFD166'); }],
-    ['aquarium', 'אקווריום גדול', 180, 'floor', 124, 110, (c, x, y, t) => { rrect(c, x - 56, y - 36, 112, 36, 4, '#5A4A3A'); c.fillStyle = 'rgba(120,200,240,.8)'; c.fillRect(x - 60, y - 108, 120, 72); c.fillStyle = '#E9D29B'; c.fillRect(x - 60, y - 46, 120, 10); c.fillStyle = '#4E9A5A'; for (const dx of [-40, -30, 36]) ell(c, x + dx, y - 58, 4, 14, .2); const tt = t || 0; drawFishItem(c, x + Math.sin(tt) * 36, y - 82, 0, false, .5); drawFishItem(c, x - Math.sin(tt * .8 + 1) * 30, y - 62, 0, true, .4); c.strokeStyle = '#3E3A44'; c.lineWidth = 3; c.strokeRect(x - 60, y - 108, 120, 72); }],
+    ['ball', tn('כדור'), 8, 'floor', 28, 28, (c, x, y, t) => { c.fillStyle = '#E8455A'; circ(c, x, y - 14, 14); c.fillStyle = '#FFFFFF'; ell(c, x - 3, y - 18, 5, 12, .4); c.fillStyle = '#4C9FE6'; ell(c, x + 6, y - 12, 3, 9, .4); }],
+    ['cactus', tn('קקטוס'), 10, 'floor', 32, 56, (c, x, y) => { rrect(c, x - 8, y - 50, 16, 34, 8, '#5DB04F'); rrect(c, x - 18, y - 40, 8, 16, 4, '#5DB04F'); rrect(c, x + 10, y - 44, 8, 14, 4, '#5DB04F'); poly(c, [[x - 14, y - 16], [x + 14, y - 16], [x + 10, y], [x - 10, y]], '#C46A3E'); c.fillStyle = '#FF8FB1'; circ(c, x, y - 52, 4); }],
+    ['bowl', tn('קערת אוכל'), 12, 'floor', 44, 20, (c, x, y) => { poly(c, [[x - 22, y - 16], [x + 22, y - 16], [x + 16, y], [x - 16, y]], '#4C9FE6'); c.fillStyle = '#C98B4C'; ell(c, x, y - 16, 20, 5); }],
+    ['picture', tn('תמונה'), 15, 'wall', 64, 48, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 32, y - 24, 64, 48); c.fillStyle = '#FFF4E4'; c.fillRect(x - 26, y - 18, 52, 36); drawFood(c, ANIMALS[state.animal].food, x, y, 14); }],
+    ['rug', tn('שטיח'), 15, 'floor', 150, 26, (c, x, y) => { c.fillStyle = '#C9504A'; ell(c, x, y - 12, 75, 14); c.fillStyle = '#F0A46A'; ell(c, x, y - 12, 58, 9); c.fillStyle = '#C9504A'; ell(c, x, y - 12, 34, 5); }],
+    ['plant', tn('עציץ'), 18, 'floor', 44, 80, (c, x, y) => { c.fillStyle = '#4E9A5A'; for (const [dx, dy, r] of [[-10, -50, .5], [8, -56, -.4], [0, -66, 0], [-14, -36, .9], [12, -38, -.9]]) ell(c, x + dx, y + dy, 7, 18, r); poly(c, [[x - 16, y - 26], [x + 16, y - 26], [x + 12, y], [x - 12, y]], '#C46A3E'); }],
+    ['starposter', tn('פוסטר כוכבים'), 20, 'wall', 56, 72, (c, x, y) => { rrect(c, x - 28, y - 36, 56, 72, 4, '#2E3A6E'); star(c, x, y - 6, 14, '#FFD166'); star(c, x - 14, y + 18, 5, '#FFFFFF'); star(c, x + 15, y - 24, 4, '#FFFFFF'); }],
+    ['clock', tn('שעון'), 22, 'wall', 46, 46, (c, x, y) => { c.fillStyle = '#8A5A3B'; circ(c, x, y, 23); c.fillStyle = '#FFFDF6'; circ(c, x, y, 18); const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * Math.PI * 2, m = d.getMinutes() / 60 * Math.PI * 2; c.strokeStyle = '#23213D'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(h) * 9, y - Math.cos(h) * 9); c.moveTo(x, y); c.lineTo(x + Math.sin(m) * 14, y - Math.cos(m) * 14); c.stroke(); }],
+    ['window', tn('חלון'), 30, 'wall', 100, 88, (c, x, y) => { const sky = c.createLinearGradient(0, y - 42, 0, y + 42); sky.addColorStop(0, '#F7A26B'); sky.addColorStop(1, '#FFD9A0'); c.fillStyle = sky; c.fillRect(x - 48, y - 42, 96, 84); c.fillStyle = '#FFE48A'; circ(c, x - 14, y + 16, 12); c.strokeStyle = '#FFF4E4'; c.lineWidth = 5; c.strokeRect(x - 48, y - 42, 96, 84); c.beginPath(); c.moveTo(x, y - 42); c.lineTo(x, y + 42); c.moveTo(x - 48, y); c.lineTo(x + 48, y); c.stroke(); c.fillStyle = '#C9504A'; c.fillRect(x - 64, y - 50, 18, 104); c.fillRect(x + 46, y - 50, 18, 104); }],
+    ['teddy', tn('דובי'), 30, 'floor', 50, 60, (c, x, y) => { const b = '#B07A4C'; c.fillStyle = b; ell(c, x, y - 18, 18, 18); circ(c, x, y - 44, 14); circ(c, x - 12, y - 56, 6); circ(c, x + 12, y - 56, 6); circ(c, x - 18, y - 6, 7); circ(c, x + 18, y - 6, 7); c.fillStyle = '#E8C9A0'; ell(c, x, y - 40, 7, 5); ell(c, x, y - 16, 10, 10); c.fillStyle = '#23213D'; circ(c, x - 5, y - 47, 2); circ(c, x + 5, y - 47, 2); circ(c, x, y - 42, 2); }],
+    ['shelf', tn('מדף ספרים'), 35, 'wall', 96, 44, (c, x, y) => { c.fillStyle = '#8A5A3B'; c.fillRect(x - 48, y + 14, 96, 8); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0', '#F28C38'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 44 + i * 14, y - 18 + (i % 2) * 6, 11, 32 - (i % 2) * 6); }); }],
+    ['garland', tn('שרשרת אורות'), 40, 'wall', 170, 34, (c, x, y, t) => { c.strokeStyle = '#3E3A44'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 85, y - 12); c.quadraticCurveTo(x, y + 26, x + 85, y - 12); c.stroke(); const cols = ['#FF6F91', '#FFD166', '#6FD3FF', '#7EE08A']; for (let i = 0; i < 9; i++) { const u = i / 8, px = x - 85 + u * 170, py = y - 12 + 4 * 19 * u * (1 - u); c.globalAlpha = .55 + .45 * Math.sin((t || 0) * 4 + i); c.fillStyle = cols[i % 4]; ell(c, px, py + 6, 4, 6); c.globalAlpha = 1; } }],
+    ['toybox', tn('תיבת צעצועים'), 45, 'floor', 76, 56, (c, x, y) => { rrect(c, x - 38, y - 42, 76, 42, 6, '#4C9FE6'); rrect(c, x - 40, y - 50, 80, 12, 5, '#3B82C4'); c.fillStyle = '#E8455A'; circ(c, x - 18, y - 54, 9); poly(c, [[x + 6, y - 50], [x + 22, y - 66], [x + 30, y - 50]], '#F5C030'); star(c, x, y - 22, 8, '#FFD166'); }],
+    ['floorlamp', tn('מנורה עומדת'), 50, 'floor', 44, 150, (c, x, y) => { c.fillStyle = '#5A4A3A'; c.fillRect(x - 2, y - 120, 4, 116); ell(c, x, y - 3, 16, 4); poly(c, [[x - 20, y - 112], [x + 20, y - 112], [x + 12, y - 142], [x - 12, y - 142]], '#F5C030'); }],
+    ['beanbag', tn('פוף'), 55, 'floor', 76, 52, (c, x, y) => { c.fillStyle = '#9B6BE0'; ell(c, x, y - 22, 38, 24); c.fillStyle = 'rgba(255,255,255,.25)'; ell(c, x - 10, y - 32, 14, 7, -.3); }],
+    ['armchair', tn('כורסה'), 70, 'floor', 96, 84, (c, x, y) => { rrect(c, x - 40, y - 82, 80, 52, 14, '#3FB56A'); rrect(c, x - 48, y - 46, 96, 36, 10, '#35A05D'); rrect(c, x - 50, y - 58, 18, 46, 8, '#2E8F52'); rrect(c, x + 32, y - 58, 18, 46, 8, '#2E8F52'); c.fillStyle = '#5A4A3A'; c.fillRect(x - 40, y - 10, 6, 10); c.fillRect(x + 34, y - 10, 6, 10); }],
+    ['fishbowl', tn('אקווריום קטן'), 75, 'floor', 54, 70, (c, x, y, t) => { rrect(c, x - 20, y - 22, 40, 22, 4, '#8A5A3B'); c.fillStyle = 'rgba(160,215,245,.75)'; circ(c, x, y - 46, 24); drawFishItem(c, x + Math.sin((t || 0) * 1.5) * 8, y - 46, 0, false, .45); c.fillStyle = 'rgba(255,255,255,.5)'; ell(c, x - 10, y - 56, 4, 7, -.5); }],
+    ['guitar', tn('גיטרה'), 85, 'floor', 40, 110, (c, x, y) => { c.fillStyle = '#C46A3E'; ell(c, x, y - 22, 18, 20); ell(c, x, y - 50, 13, 14); c.fillStyle = '#3A2A22'; circ(c, x, y - 34, 6); c.fillRect(x - 3, y - 104, 6, 56); c.fillStyle = '#5A4A3A'; c.fillRect(x - 6, y - 110, 12, 10); }],
+    ['desk', tn('שולחן כתיבה'), 90, 'floor', 120, 84, (c, x, y) => { c.fillStyle = '#8F5A39'; c.fillRect(x - 60, y - 66, 120, 10); c.fillRect(x - 56, y - 56, 8, 56); c.fillRect(x + 48, y - 56, 8, 56); rrect(c, x + 10, y - 56, 36, 30, 3, '#7A4C30'); c.fillStyle = '#F5C030'; ell(c, x - 26, y - 70, 10, 4); poly(c, [[x - 34, y - 86], [x - 18, y - 86], [x - 14, y - 72], [x - 38, y - 72]], '#E8455A'); }],
+    ['bookshelf', tn('כוננית'), 100, 'floor', 80, 140, (c, x, y) => { rrect(c, x - 40, y - 140, 80, 140, 4, '#8F5A39'); for (let r = 0; r < 4; r++) { c.fillStyle = '#6B4229'; c.fillRect(x - 34, y - 132 + r * 34, 68, 30); ['#E8455A', '#4C9FE6', '#F5C030', '#3FB56A', '#9B6BE0'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 32 + i * 13, y - 128 + r * 34 + (i + r) % 3 * 3, 10, 26 - (i + r) % 3 * 3); }); } }],
+    ['sofa', tn('ספה'), 130, 'floor', 170, 86, (c, x, y) => { rrect(c, x - 76, y - 84, 152, 50, 16, '#E8735A'); rrect(c, x - 84, y - 48, 168, 38, 12, '#D9634A'); rrect(c, x - 88, y - 64, 22, 54, 10, '#C9533B'); rrect(c, x + 66, y - 64, 22, 54, 10, '#C9533B'); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x - 2, y - 80, 4, 40); c.fillStyle = '#5A4A3A'; c.fillRect(x - 74, y - 10, 8, 10); c.fillRect(x + 66, y - 10, 8, 10); }],
+    ['tv', tn('טלוויזיה'), 150, 'wall', 116, 74, (c, x, y, t) => { rrect(c, x - 58, y - 37, 116, 74, 8, '#23213D'); const g2 = c.createLinearGradient(x - 50, 0, x + 50, 0); g2.addColorStop(0, '#6FD3FF'); g2.addColorStop(1, '#9B6BE0'); c.fillStyle = g2; c.fillRect(x - 50, y - 29, 100, 58); star(c, x + Math.sin((t || 0) * 1.3) * 30, y, 10, '#FFD166'); }],
+    ['aquarium', tn('אקווריום גדול'), 180, 'floor', 124, 110, (c, x, y, t) => { rrect(c, x - 56, y - 36, 112, 36, 4, '#5A4A3A'); c.fillStyle = 'rgba(120,200,240,.8)'; c.fillRect(x - 60, y - 108, 120, 72); c.fillStyle = '#E9D29B'; c.fillRect(x - 60, y - 46, 120, 10); c.fillStyle = '#4E9A5A'; for (const dx of [-40, -30, 36]) ell(c, x + dx, y - 58, 4, 14, .2); const tt = t || 0; drawFishItem(c, x + Math.sin(tt) * 36, y - 82, 0, false, .5); drawFishItem(c, x - Math.sin(tt * .8 + 1) * 30, y - 62, 0, true, .4); c.strokeStyle = '#3E3A44'; c.lineWidth = 3; c.strokeRect(x - 60, y - 108, 120, 72); }],
   ].map(([id, name, price, place, w, h, draw]) => ({ id, name, price, place, w, h, draw }));
   const DECOR_BY_ID = Object.fromEntries(DECOR.map(d => [d.id, d]));
   const decorState = () => (state.decor = state.decor || { owned: {}, placed: [] });
@@ -3607,7 +3652,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         if (placed) { anim.decorSel = D.placed.find(p => p.id === d.id); return; }
         if (!owned) { if (state.coins < d.price) return; state.coins -= d.price; D.owned[d.id] = true; sfx.coin(); track('decor'); }
         placeDecor(d.id); update();
-      }, { worn: placed, disabled: !owned && state.coins < d.price, priceText: placed ? 'בחדר' : owned ? 'להציב' : null }));
+      }, { worn: placed, disabled: !owned && state.coins < d.price, priceText: placed ? tn('בחדר') : owned ? tn('להציב') : null }));
     }
   }
   function setDecorMode(on) {
@@ -3653,21 +3698,21 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // daily tasks: 3 a day, the same 3 all day
   const TASKS = {
-    eat:   { ev: 'eat',   need: 3, name: 'להאכיל 3 פעמים', icon: ['food', 'pizza'] },
-    bath:  { ev: 'bath',  need: 1, name: 'לקלח במקלחת', icon: ['bubble'] },
-    game:  { ev: 'game',  need: 2, name: 'לשחק 2 משחקים בחצר', icon: ['star'] },
-    sing:  { ev: 'sing',  need: 1, name: 'לשיר שיר', icon: ['note'] },
-    talk:  { ev: 'talk',  need: 1, name: 'להקליט משפט', icon: ['mic'] },
-    pet:   { ev: 'pet',   need: 5, name: 'ללטף 5 פעמים', icon: ['heart'] },
-    dress: { ev: 'dress', need: 1, name: 'לקנות בגד בארון', icon: ['shirt'] },
-    water: { ev: 'water', need: 3, name: 'להשקות 3 פעמים בגינה', icon: ['food', 'carrot'], age: 1 },
-    sell:  { ev: 'sell',  need: 2, name: 'למכור 2 ירקות בשוק', icon: ['coin'], age: 2 },
-    shell: { ev: 'shell', need: 5, name: 'לאסוף 5 צדפים בחוף', icon: ['shell'], age: 3 },
-    swim:  { ev: 'swim',  need: 1, name: 'לשחות בים', icon: ['bubble'], age: 3 },
-    piano: { ev: 'piano', need: 2, name: 'לנגן נכון 2 פעמים', icon: ['note'], age: 2 },
-    memory: { ev: 'memory', need: 1, name: 'לגמור משחק זוגות', icon: ['star'], age: 1 },
-    cook:  { ev: 'cook',  need: 1, name: 'לבשל מירקות הגינה', icon: ['food', 'soup'], age: 1 },
-    fetch: { ev: 'fetch', need: 2, name: 'לזרוק כדור בבית', icon: ['heart'] },
+    eat:   { ev: 'eat',   need: 3, name: tn('להאכיל 3 פעמים'), icon: ['food', 'pizza'] },
+    bath:  { ev: 'bath',  need: 1, name: tn('לקלח במקלחת'), icon: ['bubble'] },
+    game:  { ev: 'game',  need: 2, name: tn('לשחק 2 משחקים בחצר'), icon: ['star'] },
+    sing:  { ev: 'sing',  need: 1, name: tn('לשיר שיר'), icon: ['note'] },
+    talk:  { ev: 'talk',  need: 1, name: tn('להקליט משפט'), icon: ['mic'] },
+    pet:   { ev: 'pet',   need: 5, name: tn('ללטף 5 פעמים'), icon: ['heart'] },
+    dress: { ev: 'dress', need: 1, name: tn('לקנות בגד בארון'), icon: ['shirt'] },
+    water: { ev: 'water', need: 3, name: tn('להשקות 3 פעמים בגינה'), icon: ['food', 'carrot'], age: 1 },
+    sell:  { ev: 'sell',  need: 2, name: tn('למכור 2 ירקות בשוק'), icon: ['coin'], age: 2 },
+    shell: { ev: 'shell', need: 5, name: tn('לאסוף 5 צדפים בחוף'), icon: ['shell'], age: 3 },
+    swim:  { ev: 'swim',  need: 1, name: tn('לשחות בים'), icon: ['bubble'], age: 3 },
+    piano: { ev: 'piano', need: 2, name: tn('לנגן נכון 2 פעמים'), icon: ['note'], age: 2 },
+    memory: { ev: 'memory', need: 1, name: tn('לגמור משחק זוגות'), icon: ['star'], age: 1 },
+    cook:  { ev: 'cook',  need: 1, name: tn('לבשל מירקות הגינה'), icon: ['food', 'soup'], age: 1 },
+    fetch: { ev: 'fetch', need: 2, name: tn('לזרוק כדור בבית'), icon: ['heart'] },
   };
   function ensureDaily() {
     const today2 = new Date().toDateString();
@@ -3690,49 +3735,49 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // sticker album
   const STICKERS = [
-    ['eat1', 'ארוחה ראשונה', S => S.eat >= 1, ['food', 'cookie'], '#FFD27A'],
-    ['eat25', 'גורמה', S => S.eat >= 25, ['food', 'cake'], '#FF9EC4'],
-    ['bath1', 'נקי ומבריק', S => S.bath >= 1, ['bubble'], '#8ECDF5'],
-    ['bath10', 'אלוף הניקיון', S => S.bath >= 10, ['bubble'], '#4C9FE6'],
-    ['pet20', 'חברים טובים', S => S.pet >= 20, ['heart'], '#FF8FB1'],
-    ['sing10', 'זמר', S => S.sing >= 10, ['note'], '#B79CF0'],
-    ['talk10', 'פטפטן', S => S.talk >= 10, ['mic'], '#7ED9A0'],
-    ['game5', 'שחקן', S => S.game >= 5, ['star'], '#FFD166'],
-    ['game30', 'שחקן אלוף', S => S.game >= 30, ['star'], '#F5C030'],
-    ['catch30', 'תופס מהיר', S => S.catch >= 30, ['fish'], '#8FD3F4'],
-    ['fly10', 'טייס דרקונים', S => S.flyBest >= 10, ['star'], '#E04848'],
-    ['jump50', 'פנדה מקפצת', S => S.jumpBest >= 50, ['star'], '#3FA34D'],
-    ['drive', 'נהג אמיץ', S => S.driveBest >= 100, ['car'], '#E8735A'],
-    ['swim', 'שחיין', S => S.swim >= 3, ['bubble'], '#3E9FD8'],
-    ['treasure', 'צייד אוצרות', S => S.dig >= 10, ['coin'], '#E8B830'],
-    ['piano', 'פסנתרן', S => S.piano >= 5, ['note'], '#6C5CE7'],
-    ['memory', 'זיכרון של פיל', S => S.memory >= 3, ['star'], '#C79BFF'],
-    ['hide', 'מחפש מצטיין', S => S.hide >= 6, ['heart'], '#7EE08A'],
-    ['cook', 'שף', S => S.cook >= 3, ['food', 'soup'], '#F28C38'],
-    ['photo', 'צלם', S => S.photo >= 3, ['star'], '#FF8FB1'],
-    ['fetch', 'מביא כדורים', S => S.fetch >= 5, ['heart'], '#E8455A'],
-    ['unicorn', 'קסם!', S => S.unicorn >= 1, ['crown'], '#FFD6EC'],
-    ['age3', 'גדל וגדל', () => ageDay() >= 3, ['cake'], '#FFB0C4'],
-    ['age7', 'כבר גדול', () => ageDay() >= 7, ['cake'], '#F28C38'],
-    ['age14', 'שבועיים יחד', () => ageDay() >= 14, ['heart'], '#E8455A'],
-    ['dress1', 'אופנתי', S => S.dress >= 1, ['shirt'], '#9B6BE0'],
-    ['dress10', 'מלך האופנה', () => (state.owned || []).length >= 10, ['crown'], '#F5C030'],
-    ['decor1', 'מעצב', S => S.decor >= 1, ['sofa'], '#E8735A'],
-    ['decor8', 'בית חלומות', S => S.decor >= 8, ['sofa'], '#3FB56A'],
-    ['harvest1', 'גנן', S => S.harvest >= 1, ['food', 'carrot'], '#9DD39A'],
-    ['harvest20', 'חקלאי', S => S.harvest >= 20, ['food', 'pumpkin'], '#F28C38'],
-    ['sell10', 'סוחר', S => S.sell >= 10, ['coin'], '#F5C030'],
-    ['trick1', 'תלמיד', S => S.trick >= 1, ['book'], '#8ECDF5'],
-    ['trick5', 'כל הטריקים', S => S.trick >= 5, ['book'], '#3FB56A'],
-    ['shell25', 'אספן צדפים', S => S.shell >= 25, ['shell'], '#FFD9A0'],
-    ['daily3', 'מתמיד', S => S.daily >= 3, ['check'], '#7ED9A0'],
-    ['gimel', 'אלוף הסביבון', S => S.gimel >= 1, ['dreidel'], '#8ECDF5'],
-    ['snowman', 'בונה שלג', S => S.snowman >= 1, ['snowman'], '#BFE3F5'],
-    ['rocket', 'טייס חלל', S => S.rocketBest >= 300, ['star'], '#5B4BC4'],
+    ['eat1', tn('ארוחה ראשונה'), S => S.eat >= 1, ['food', 'cookie'], '#FFD27A'],
+    ['eat25', tn('גורמה'), S => S.eat >= 25, ['food', 'cake'], '#FF9EC4'],
+    ['bath1', tn('נקי ומבריק'), S => S.bath >= 1, ['bubble'], '#8ECDF5'],
+    ['bath10', tn('אלוף הניקיון'), S => S.bath >= 10, ['bubble'], '#4C9FE6'],
+    ['pet20', tn('חברים טובים'), S => S.pet >= 20, ['heart'], '#FF8FB1'],
+    ['sing10', tn('זמר'), S => S.sing >= 10, ['note'], '#B79CF0'],
+    ['talk10', tn('פטפטן'), S => S.talk >= 10, ['mic'], '#7ED9A0'],
+    ['game5', tn('שחקן'), S => S.game >= 5, ['star'], '#FFD166'],
+    ['game30', tn('שחקן אלוף'), S => S.game >= 30, ['star'], '#F5C030'],
+    ['catch30', tn('תופס מהיר'), S => S.catch >= 30, ['fish'], '#8FD3F4'],
+    ['fly10', tn('טייס דרקונים'), S => S.flyBest >= 10, ['star'], '#E04848'],
+    ['jump50', tn('פנדה מקפצת'), S => S.jumpBest >= 50, ['star'], '#3FA34D'],
+    ['drive', tn('נהג אמיץ'), S => S.driveBest >= 100, ['car'], '#E8735A'],
+    ['swim', tn('שחיין'), S => S.swim >= 3, ['bubble'], '#3E9FD8'],
+    ['treasure', tn('צייד אוצרות'), S => S.dig >= 10, ['coin'], '#E8B830'],
+    ['piano', tn('פסנתרן'), S => S.piano >= 5, ['note'], '#6C5CE7'],
+    ['memory', tn('זיכרון של פיל'), S => S.memory >= 3, ['star'], '#C79BFF'],
+    ['hide', tn('מחפש מצטיין'), S => S.hide >= 6, ['heart'], '#7EE08A'],
+    ['cook', tn('שף'), S => S.cook >= 3, ['food', 'soup'], '#F28C38'],
+    ['photo', tn('צלם'), S => S.photo >= 3, ['star'], '#FF8FB1'],
+    ['fetch', tn('מביא כדורים'), S => S.fetch >= 5, ['heart'], '#E8455A'],
+    ['unicorn', tn('קסם!'), S => S.unicorn >= 1, ['crown'], '#FFD6EC'],
+    ['age3', tn('גדל וגדל'), () => ageDay() >= 3, ['cake'], '#FFB0C4'],
+    ['age7', tn('כבר גדול'), () => ageDay() >= 7, ['cake'], '#F28C38'],
+    ['age14', tn('שבועיים יחד'), () => ageDay() >= 14, ['heart'], '#E8455A'],
+    ['dress1', tn('אופנתי'), S => S.dress >= 1, ['shirt'], '#9B6BE0'],
+    ['dress10', tn('מלך האופנה'), () => (state.owned || []).length >= 10, ['crown'], '#F5C030'],
+    ['decor1', tn('מעצב'), S => S.decor >= 1, ['sofa'], '#E8735A'],
+    ['decor8', tn('בית חלומות'), S => S.decor >= 8, ['sofa'], '#3FB56A'],
+    ['harvest1', tn('גנן'), S => S.harvest >= 1, ['food', 'carrot'], '#9DD39A'],
+    ['harvest20', tn('חקלאי'), S => S.harvest >= 20, ['food', 'pumpkin'], '#F28C38'],
+    ['sell10', tn('סוחר'), S => S.sell >= 10, ['coin'], '#F5C030'],
+    ['trick1', tn('תלמיד'), S => S.trick >= 1, ['book'], '#8ECDF5'],
+    ['trick5', tn('כל הטריקים'), S => S.trick >= 5, ['book'], '#3FB56A'],
+    ['shell25', tn('אספן צדפים'), S => S.shell >= 25, ['shell'], '#FFD9A0'],
+    ['daily3', tn('מתמיד'), S => S.daily >= 3, ['check'], '#7ED9A0'],
+    ['gimel', tn('אלוף הסביבון'), S => S.gimel >= 1, ['dreidel'], '#8ECDF5'],
+    ['snowman', tn('בונה שלג'), S => S.snowman >= 1, ['snowman'], '#BFE3F5'],
+    ['rocket', tn('טייס חלל'), S => S.rocketBest >= 300, ['star'], '#5B4BC4'],
   ].map(([id, name, test, icon, col]) => ({ id, name, test, icon, col }));
   function checkStickers() {
     const S = stats(), got = (state.stickers = state.stickers || {});
-    for (const st of STICKERS) if (!got[st.id] && st.test(S)) { got[st.id] = Date.now(); toast(`מדבקה חדשה: ${st.name}!`); sfx.tada(); }
+    for (const st of STICKERS) if (!got[st.id] && st.test(S)) { got[st.id] = Date.now(); toast(tl`מדבקה חדשה: ${st.name}!`); sfx.tada(); }
   }
   // small icons for tasks and stickers
   function drawIcon(c, icon, x, y, s) {
@@ -3761,7 +3806,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   }
   function tasksPanel(sh) {
     const D = ensureDaily();
-    sh.append(sheetHead('משימות היום'));
+    sh.append(sheetHead(tn('משימות היום')));
     for (const id of D.ids) {
       const T = TASKS[id], have = Math.min(T.need, D.prog[T.ev] || 0), done = have >= T.need;
       const row = document.createElement('div'); row.className = 'task-row' + (done ? ' done' : '');
@@ -3773,14 +3818,14 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     }
     const all = D.ids.every(taskDone);
     const btn = document.createElement('button'); btn.className = 'primary';
-    btn.textContent = D.claimed ? 'קיבלתם את המתנה של היום ✓' : all ? 'לקבל מתנה: 30 מטבעות!' : 'מסיימים את כל המשימות ומקבלים 30 מטבעות';
+    btn.textContent = D.claimed ? tn('קיבלתם את המתנה של היום ✓') : all ? tn('לקבל מתנה: 30 מטבעות!') : tn('מסיימים את כל המשימות ומקבלים 30 מטבעות');
     btn.disabled = D.claimed || !all;
-    btn.onclick = () => { D.claimed = true; state.coins += 30; sfx.tada(); track('daily'); say('כל הכבוד! קיבלתם 30 מטבעות'); update(); openSheet('tasks'); };
+    btn.onclick = () => { D.claimed = true; state.coins += 30; sfx.tada(); track('daily'); say(tn('כל הכבוד! קיבלתם 30 מטבעות')); update(); openSheet('tasks'); };
     sh.append(btn);
   }
   function albumPanel(sh) {
     const got = state.stickers || {};
-    sh.append(sheetHead(`אלבום מדבקות (${Object.keys(got).length}/${STICKERS.length})`));
+    sh.append(sheetHead(tl`אלבום מדבקות (${Object.keys(got).length}/${STICKERS.length})`));
     const g = document.createElement('div'); g.className = 'stickers';
     for (const st of STICKERS) {
       const has = !!got[st.id], d = document.createElement('div'); d.className = 'sticker' + (has ? '' : ' locked');
@@ -3791,18 +3836,18 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       d.append(cvs, nm); g.append(d);
     }
     sh.append(g);
-    if ((state.photos || []).length) { const h = document.createElement('h3'); h.textContent = 'התמונות שלי'; h.style.margin = '14px 4px 6px'; sh.append(h); const pg = document.createElement('div'); pg.className = 'stickers'; for (const src of state.photos) { const im = document.createElement('img'); im.src = src; im.style.cssText = 'width:100%;border-radius:14px;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15)'; pg.append(im); } sh.append(pg); }
+    if ((state.photos || []).length) { const h = document.createElement('h3'); h.textContent = tn('התמונות שלי'); h.style.margin = '14px 4px 6px'; sh.append(h); const pg = document.createElement('div'); pg.className = 'stickers'; for (const src of state.photos) { const im = document.createElement('img'); im.src = src; im.style.cssText = 'width:100%;border-radius:14px;border:4px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15)'; pg.append(im); } sh.append(pg); }
   }
 
   // ================= adventure map and its places =================
   const PLACES = [
-    { id: 'garden', name: 'גינה', age: 1, fx: .24, fy: .66 },
-    { id: 'market', name: 'שוק', age: 2, fx: .52, fy: .5 },
-    { id: 'school', name: 'בית ספר לטריקים', age: 2, fx: .8, fy: .66 },
-    { id: 'beach', name: 'חוף ים', age: 3, fx: .8, fy: .34 },
-    { id: 'music', name: 'חדר מוזיקה', age: 2, fx: .22, fy: .34 },
-    { id: 'arcade', name: 'חדר משחקים', age: 1, fx: .52, fy: .16 },
-    { id: 'art', name: 'חדר ציור', age: 1, fx: .5, fy: .84 },
+    { id: 'garden', name: tn('גינה'), age: 1, fx: .24, fy: .66 },
+    { id: 'market', name: tn('שוק'), age: 2, fx: .52, fy: .5 },
+    { id: 'school', name: tn('בית ספר לטריקים'), age: 2, fx: .8, fy: .66 },
+    { id: 'beach', name: tn('חוף ים'), age: 3, fx: .8, fy: .34 },
+    { id: 'music', name: tn('חדר מוזיקה'), age: 2, fx: .22, fy: .34 },
+    { id: 'arcade', name: tn('חדר משחקים'), age: 1, fx: .52, fy: .16 },
+    { id: 'art', name: tn('חדר ציור'), age: 1, fx: .5, fy: .84 },
   ];
   const isPlace = w => PLACES.some(p => p.id === w);
   function goPlace(id) {
@@ -3842,7 +3887,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       ctx.globalAlpha = open ? 1 : .4; drawPlaceIcon(ctx, p.id, s.x, s.y); ctx.globalAlpha = 1;
       if (!open) { rrect(ctx, s.x - 9, s.y - 2, 18, 14, 3, '#5F5C7E'); ctx.strokeStyle = '#5F5C7E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y - 2, 6, Math.PI, 0); ctx.stroke(); }
       ctx.textAlign = 'center'; ctx.font = '700 14px Fredoka, Rubik, sans-serif';
-      const label = open ? p.name : `${p.name} · מגיל ${p.age}`, tw = ctx.measureText(label).width + 16;
+      const label = open ? p.name : tl`${p.name} · מגיל ${p.age}`, tw = ctx.measureText(label).width + 16;
       rrect(ctx, s.x - tw / 2, s.y + 34, tw, 22, 11, 'rgba(255,255,255,.92)'); ctx.fillStyle = '#23213D'; ctx.fillText(label, s.x, s.y + 50);
     });
     const opened = PLACES.filter(p => age >= p.age);
@@ -3851,10 +3896,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // ---- garden: plant, water, harvest
   const SEEDS = [
-    { id: 'carrot', name: 'גזר', price: 4, grow: 90, sell: 8 },
-    { id: 'tomato', name: 'עגבנייה', price: 6, grow: 150, sell: 12 },
-    { id: 'strawberry', name: 'תות', price: 9, grow: 240, sell: 18 },
-    { id: 'pumpkin', name: 'דלעת', price: 14, grow: 360, sell: 28 },
+    { id: 'carrot', name: tn('גזר'), price: 4, grow: 90, sell: 8 },
+    { id: 'tomato', name: tn('עגבנייה'), price: 6, grow: 150, sell: 12 },
+    { id: 'strawberry', name: tn('תות'), price: 9, grow: 240, sell: 18 },
+    { id: 'pumpkin', name: tn('דלעת'), price: 14, grow: 360, sell: 28 },
   ];
   const SEED_BY_ID = Object.fromEntries(SEEDS.map(s => [s.id, s]));
   const WATER_SECONDS = 60;
@@ -3914,23 +3959,23 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const S = SEED_BY_ID[p.seed];
     if (p.grown >= S.grow) { // harvest
       plots[r.i] = null; basket()[p.seed] = (basket()[p.seed] || 0) + 1; sfx.coin(); burst(r.x + r.w / 2, r.y + r.h / 2, 'spark', 12);
-      say(`קטפנו ${S.name}!`, 1800); track('harvest'); return true;
+      say(tl`קטפנו ${S.name}!`, 1800); track('harvest'); return true;
     }
-    if (Date.now() < p.wetUntil) { say('האדמה עוד רטובה, מחכים שיגדל', 1800); return true; }
+    if (Date.now() < p.wetUntil) { say(tn('האדמה עוד רטובה, מחכים שיגדל'), 1800); return true; }
     gardenTick(); p.wetUntil = Date.now() + WATER_SECONDS * 1000; p.last = Date.now(); sfx.bubbles();
     for (let i = 0; i < 12; i++) parts.push({ x: r.x + Math.random() * r.w, y: r.y - 20, vx: 0, vy: 160, life: .5, type: 'drop', s: 2 });
     track('water'); save(); return true;
   }
   function seedsPanel(sh, plotIndex) {
-    sh.append(sheetHead('מה לשתול?'));
+    sh.append(sheetHead(tn('מה לשתול?')));
     const g = document.createElement('div'); g.className = 'items';
-    for (const S of SEEDS) g.append(itemButton(`${S.name} · ${Math.round(S.grow / 60 * 10) / 10} דק'`, S.price, c => drawVeg(c, S.id, 36, 36, 1.6), () => {
+    for (const S of SEEDS) g.append(itemButton(tl`${S.name} · ${Math.round(S.grow / 60 * 10) / 10} דק'`, S.price, c => drawVeg(c, S.id, 36, 36, 1.6), () => {
       if (state.coins < S.price) return;
       state.coins -= S.price; gardenState().plots[plotIndex] = { seed: S.id, grown: 0, wetUntil: Date.now() + WATER_SECONDS * 1000, last: Date.now() };
-      sfx.pop(); closeSheet(); say('שתלנו! צריך להשקות כשהאדמה מתייבשת', 2600); track('water'); update();
+      sfx.pop(); closeSheet(); say(tn('שתלנו! צריך להשקות כשהאדמה מתייבשת'), 2600); track('water'); update();
     }, { disabled: state.coins < S.price }));
     sh.append(g);
-    const n = document.createElement('p'); n.className = 'note'; n.textContent = 'הצמח גדל רק כשהאדמה רטובה. כל השקיה מחזיקה דקה. כשמופיע כוכב, לוחצים כדי לקטוף.'; sh.append(n);
+    const n = document.createElement('p'); n.className = 'note'; n.textContent = tn('הצמח גדל רק כשהאדמה רטובה. כל השקיה מחזיקה דקה. כשמופיע כוכב, לוחצים כדי לקטוף.'); sh.append(n);
   }
 
   // ---- market stall: animal customers buy vegetables
@@ -3952,7 +3997,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     for (const cu of market.customers) {
       const stop = W * .78;
       if (cu.mode === 'walk') { cu.x -= 120 * dt; if (cu.x <= stop) { cu.x = stop; cu.mode = 'wait'; } }
-      else if (cu.mode === 'wait') { cu.wait -= dt; if (cu.wait <= 0) { cu.mode = 'leave'; cu.mood = -1; say('הלקוח לא חיכה...', 1500); } }
+      else if (cu.mode === 'wait') { cu.wait -= dt; if (cu.wait <= 0) { cu.mode = 'leave'; cu.mood = -1; say(tn('הלקוח לא חיכה...'), 1500); } }
       else cu.x += 140 * dt;
       drawAnimal(ctx, cu.x, H * .7, { animal: cu.animal, color: cu.color, scale: .62, stage: 2, time, mood: cu.mood < 0 ? 20 : 80, clean: 100, happy: 80, bob: cu.mode !== 'wait' ? Math.abs(Math.sin(time * 10)) * 4 : 0, breath: 0, squash: 0 });
       if (cu.mode === 'wait') { // speech bubble with what it wants
@@ -3972,21 +4017,21 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const shelf = marketShelf(), B = basket();
     ctx.textAlign = 'center'; ctx.font = '700 13px Fredoka, sans-serif';
     for (const s of shelf) { rrect(ctx, s.x, s.y, s.w, s.h, 12, '#FFF8EE'); drawVeg(ctx, s.S.id, s.x + s.w / 2, s.y + 20, 1); ctx.fillStyle = '#23213D'; ctx.fillText('×' + B[s.S.id], s.x + s.w / 2, s.y + s.h - 6); }
-    if (!shelf.length) { ctx.fillStyle = '#FFF8EE'; ctx.font = '600 15px Rubik, sans-serif'; ctx.fillText('אין ירקות למכירה. מגדלים אותם בגינה!', W * .31, H * .84); }
+    if (!shelf.length) { ctx.fillStyle = '#FFF8EE'; ctx.font = '600 15px Rubik, sans-serif'; ctx.fillText(tn('אין ירקות למכירה. מגדלים אותם בגינה!'), W * .31, H * .84); }
     const cu = market.customers.find(c => c.mode === 'wait');
     if (cu && $('sheet').hidden) { const s = shelf.find(s => s.S.id === cu.want); if (s) hintRing(ctx, s.x + s.w / 2, s.y + s.h / 2, 34, time); }
   }
   function marketDown(x, y) {
     const s = marketShelf().find(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h); if (!s) return false;
     const cu = market.customers.find(c => c.mode === 'wait');
-    if (!cu) { say('עוד אין לקוח', 1200); return true; }
-    if (cu.want !== s.S.id) { cu.wait -= 2; say(`הלקוח רוצה ${SEED_BY_ID[cu.want].name}`, 1500); return true; }
+    if (!cu) { say(tn('עוד אין לקוח'), 1200); return true; }
+    if (cu.want !== s.S.id) { cu.wait -= 2; say(tl`הלקוח רוצה ${SEED_BY_ID[cu.want].name}`, 1500); return true; }
     basket()[s.S.id]--; state.coins += s.S.sell; cu.mode = 'leave'; cu.mood = 1; sfx.coin();
-    burst(cu.x, H * .7 - 90, 'heart', 5); say(`מכרנו ${s.S.name} ב-${s.S.sell} מטבעות!`, 1800); track('sell'); update(); return true;
+    burst(cu.x, H * .7 - 90, 'heart', 5); say(tl`מכרנו ${s.S.name} ב-${s.S.sell} מטבעות!`, 1800); track('sell'); update(); return true;
   }
 
   // ---- school: learn tricks with a timing meter
-  const TRICKS = [{ id: 'sit', name: 'לשבת' }, { id: 'jump', name: 'לקפוץ' }, { id: 'spin', name: 'להסתובב' }, { id: 'dance', name: 'לרקוד' }, { id: 'roll', name: 'להתגלגל' }];
+  const TRICKS = [{ id: 'sit', name: tn('לשבת') }, { id: 'jump', name: tn('לקפוץ') }, { id: 'spin', name: tn('להסתובב') }, { id: 'dance', name: tn('לרקוד') }, { id: 'roll', name: tn('להתגלגל') }];
   const school = { lesson: null };
   function trickButtons() { return TRICKS.map((tr, i) => ({ tr, x: W * .08 + (i % 3) * Math.min(130, W * .28), y: H * .2 + Math.floor(i / 3) * 52, w: Math.min(120, W * .26), h: 42 })); }
   function drawSchool(time) {
@@ -4007,7 +4052,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       rrect(ctx, mx, my, mw, 22, 11, '#FFFFFF'); rrect(ctx, mx + mw * (.5 - L.zone / 2), my, mw * L.zone, 22, 4, '#7EE08A');
       ctx.fillStyle = '#E8455A'; ctx.fillRect(mx + mw * pos - 3, my - 6, 6, 34);
       ctx.fillStyle = '#23213D'; ctx.font = '700 16px Fredoka, Rubik, sans-serif';
-      ctx.fillText(`${TRICKS.find(t => t.id === L.id).name}: לוחצים כשהקו בירוק (${L.ok}/3)`, W / 2, my - 14);
+      ctx.fillText(tl`${TRICKS.find(t => t.id === L.id).name}: לוחצים כשהקו בירוק (${L.ok}/3)`, W / 2, my - 14);
       L.pos = pos;
     } else if ($('sheet').hidden) {
       const next = trickButtons().find(b => !learned.includes(b.tr.id)); if (next) hintRing(ctx, next.x + next.w / 2, next.y + next.h / 2, 36, time, 'rgba(255,214,102,.95)');
@@ -4016,8 +4061,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function schoolDown(x, y) {
     const L = school.lesson;
     if (L) {
-      if (Math.abs(L.pos - .5) < L.zone / 2) { L.ok++; sfx.coin(); doTrick(L.id); if (L.ok >= 3) { (state.tricks = state.tricks || []).push(L.id); school.lesson = null; say(`למדתי ${TRICKS.find(t => t.id === L.id).name}! לחצו עליי בבית ותראו`, 3000); burst(W / 2, groundY() - 100, 'spark', 20); sfx.tada(); track('trick'); update(); } }
-      else { say('כמעט! עוד פעם', 1000); const a = audio(); if (a) tone(220, a.currentTime, .15, 'triangle', .08, .7); }
+      if (Math.abs(L.pos - .5) < L.zone / 2) { L.ok++; sfx.coin(); doTrick(L.id); if (L.ok >= 3) { (state.tricks = state.tricks || []).push(L.id); school.lesson = null; say(tl`למדתי ${TRICKS.find(t => t.id === L.id).name}! לחצו עליי בבית ותראו`, 3000); burst(W / 2, groundY() - 100, 'spark', 20); sfx.tada(); track('trick'); update(); } }
+      else { say(tn('כמעט! עוד פעם'), 1000); const a = audio(); if (a) tone(220, a.currentTime, .15, 'triangle', .08, .7); }
       return true;
     }
     const b = trickButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h); if (!b) return false;
@@ -4039,7 +4084,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // ---- beach: shells, swimming, running, digging for treasure, beach ball
   const beach = { shells: [], spawn: .5, act: null, px: 0, py: 0, digs: [], ball: null };
-  function beachButtons() { const labels = [['swim', 'לשחות'], ['run', 'לרוץ'], ['dig', 'לחפור'], ['ball', 'כדור חוף']]; const step = Math.min(110, (W - 24) / 4); return labels.map(([id, name], i) => ({ id, name, x: W / 2 + step * 2 - (i + 1) * step + 4, y: H * .22, w: step - 8, h: 40 })); }
+  function beachButtons() { const labels = [['swim', tn('לשחות')], ['run', tn('לרוץ')], ['dig', tn('לחפור')], ['ball', tn('כדור חוף')]]; const step = Math.min(110, (W - 24) / 4); return labels.map(([id, name], i) => ({ id, name, x: W / 2 + step * 2 - (i + 1) * step + 4, y: H * .22, w: step - 8, h: 40 })); }
   function seaY() { return H * .58; }
   function drawBeachSky(time) {
     const night = isNight(), sky = ctx.createLinearGradient(0, 0, 0, H * .4);
@@ -4083,12 +4128,12 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         const b = beach.ball; b.vy += 330 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.x < 30 || b.x > W - 30) b.vx *= -1;
         A.px = (A.px ?? restX) + (Math.max(40, Math.min(W - 40, b.x)) - (A.px ?? restX)) * Math.min(1, dt * 2.5); beach.px = A.px;
-        if (b.y > restY - 10) { beach.ball = null; A.dur = 0; const c2 = Math.floor(b.hits / 2); state.coins += c2; say(b.hits ? `${b.hits} מכות! קיבלתם ${c2} מטבעות` : 'אוי, הכדור נפל', 2200); track('ball'); update(); }
+        if (b.y > restY - 10) { beach.ball = null; A.dur = 0; const c2 = Math.floor(b.hits / 2); state.coins += c2; say(b.hits ? tl`${b.hits} מכות! קיבלתם ${c2} מטבעות` : tn('אוי, הכדור נפל'), 2200); track('ball'); update(); }
         else { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.x / 20); for (let i = 0; i < 6; i++) { ctx.fillStyle = ['#E8455A', '#FFFFFF', '#4C9FE6', '#FFFFFF', '#F5C030', '#FFFFFF'][i]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 18, i * Math.PI / 3, (i + 1) * Math.PI / 3); ctx.fill(); } ctx.restore(); }
       }
       if (p >= 1 || A.dur === 0) {
-        if (A.type === 'swim') { state.happy = clamp(state.happy + 10); state.energy = clamp(state.energy - 6); say('איזה כיף לשחות!', 1800); track('swim'); update(); }
-        if (A.type === 'run') { state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 6); say('ריצה על החוף! מהר!', 1800); track('run'); update(); }
+        if (A.type === 'swim') { state.happy = clamp(state.happy + 10); state.energy = clamp(state.energy - 6); say(tn('איזה כיף לשחות!'), 1800); track('swim'); update(); }
+        if (A.type === 'run') { state.happy = clamp(state.happy + 8); state.energy = clamp(state.energy - 6); say(tn('ריצה על החוף! מהר!'), 1800); track('run'); update(); }
         beach.act = null;
       }
     }
@@ -4103,11 +4148,11 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const btn = beachButtons().find(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h);
     if (btn) {
       if (beach.act) return true;
-      if (state.energy < 10 && btn.id !== 'dig') { say('אני עייף מדי', 1500); return true; }
+      if (state.energy < 10 && btn.id !== 'dig') { say(tn('אני עייף מדי'), 1500); return true; }
       if (btn.id === 'swim') beach.act = { type: 'swim', t0: nowS(), dur: 6 };
       else if (btn.id === 'run') beach.act = { type: 'run', t0: nowS(), dur: 4 };
-      else if (btn.id === 'dig') { beach.digs = [0, 1, 2].map(() => ({ x: W * (.25 + Math.random() * .5), y: H * (.7 + Math.random() * .1), open: false })); say('יש כאן אוצר! איפה לחפור?', 1800); }
-      else if (btn.id === 'ball') { beach.act = { type: 'ball', t0: nowS(), dur: 999 }; beach.ball = { x: W * .45, y: H * .3, vx: 60, vy: 0, hits: 0 }; say('לוחצים על הכדור כדי שלא ייפול!', 2000); }
+      else if (btn.id === 'dig') { beach.digs = [0, 1, 2].map(() => ({ x: W * (.25 + Math.random() * .5), y: H * (.7 + Math.random() * .1), open: false })); say(tn('יש כאן אוצר! איפה לחפור?'), 1800); }
+      else if (btn.id === 'ball') { beach.act = { type: 'ball', t0: nowS(), dur: 999 }; beach.ball = { x: W * .45, y: H * .3, vx: 60, vy: 0, hits: 0 }; say(tn('לוחצים על הכדור כדי שלא ייפול!'), 2000); }
       animalCall(); return true;
     }
     if (beach.ball && Math.hypot(x - beach.ball.x, y - beach.ball.y) < 55) { const b = beach.ball; b.vy = -360; b.vx = (b.x - x) * 6 + (Math.random() - .5) * 80; b.hits++; sfx.pop(); return true; }
@@ -4115,13 +4160,13 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (d) {
       d.open = true; const r = Math.random(); d.found = r < .15 ? 'chest' : r < .7 ? 'coin' : 'shell';
       const prize = { chest: 15, coin: 3, shell: 1 }[d.found]; state.coins += prize; sfx.coin(); burst(d.x, d.y - 10, 'spark', d.found === 'chest' ? 20 : 8);
-      say({ chest: 'תיבת אוצר! 15 מטבעות!', coin: 'מצאנו מטבעות!', shell: 'רק צדף... ננסה עוד?' }[d.found], 1800);
+      say({ chest: tn('תיבת אוצר! 15 מטבעות!'), coin: tn('מצאנו מטבעות!'), shell: tn('רק צדף... ננסה עוד?') }[d.found], 1800);
       track('dig'); if (beach.digs.every(d => d.open)) setTimeout(() => { beach.digs = []; }, 1500); update(); return true;
     }
     const i = beach.shells.findIndex(s => Math.hypot(s.x - x, s.y - y) < 30); if (i < 0) return false;
     const s = beach.shells.splice(i, 1)[0]; state.coins += 1; sfx.coin(); burst(s.x, s.y, 'spark', 8);
     const before = Math.floor((stats().shell || 0) / 5); track('shell');
-    if (Math.floor(stats().shell / 5) > before && before < 4) { state.coins += 10; say('הארמון גדל! קיבלתם 10 מטבעות', 2400); sfx.tada(); }
+    if (Math.floor(stats().shell / 5) > before && before < 4) { state.coins += 10; say(tn('הארמון גדל! קיבלתם 10 מטבעות'), 2400); sfx.tada(); }
     update(); return true;
   }
 
@@ -4143,7 +4188,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     // "repeat after me" button and status
     const b = simonButton(); rrect(ctx, b.x, b.y, b.w, b.h, 20, S ? '#7ED9A0' : '#F5C030');
     ctx.fillStyle = '#23213D'; ctx.textAlign = 'center'; ctx.font = '700 17px Fredoka, Rubik, sans-serif';
-    ctx.fillText(S ? (S.showing ? 'תקשיבו...' : `תורכם! (${S.pos}/${S.notes.length})`) : 'חזרו אחריי', b.x + b.w / 2, b.y + 28);
+    ctx.fillText(S ? (S.showing ? tn('תקשיבו...') : tl`תורכם! (${S.pos}/${S.notes.length})`) : tn('חזרו אחריי'), b.x + b.w / 2, b.y + 28);
     if (S && S.showing) { // play the sequence
       const step = Math.floor((nowS() - S.t0) / .6);
       if (step !== S.step) { S.step = step; if (step < S.notes.length) { S.lit = S.notes[step]; playKey(S.notes[step]); } else { S.lit = -1; S.showing = false; } }
@@ -4159,8 +4204,8 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     playKey(k.i);
     const S = music.seq;
     if (S && !S.showing) {
-      if (S.notes[S.pos] === k.i) { S.pos++; if (S.pos >= S.notes.length) { const prize = S.notes.length; state.coins += prize; say(`נכון! +${prize} מטבעות. עוד אחד, ארוך יותר`, 1800); sfx.coin(); track('piano'); burst(W / 2, H * .4, 'note', 6); setTimeout(() => { if (music.seq === S) startSimon(S.notes.length + 1); }, 1200); update(); } }
-      else { say(`אופס! הגעתם ל-${S.notes.length - 1} צלילים`, 2200); music.seq = null; }
+      if (S.notes[S.pos] === k.i) { S.pos++; if (S.pos >= S.notes.length) { const prize = S.notes.length; state.coins += prize; say(tl`נכון! +${prize} מטבעות. עוד אחד, ארוך יותר`, 1800); sfx.coin(); track('piano'); burst(W / 2, H * .4, 'note', 6); setTimeout(() => { if (music.seq === S) startSimon(S.notes.length + 1); }, 1200); update(); } }
+      else { say(tl`אופס! הגעתם ל-${S.notes.length - 1} צלילים`, 2200); music.seq = null; }
     }
     return true;
   }
@@ -4168,7 +4213,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
 
   // ---- game room: memory pairs and hide and seek
   const arcade = { mode: null, cards: [], open: [], found: 0, tries: 0, hide: null };
-  function arcadeButtons() { return [{ id: 'pairs', name: 'זוגות', x: W / 2 + 10, y: H * .2, w: 160, h: 46 }, { id: 'hide', name: 'מחבואים', x: W / 2 - 170, y: H * .2, w: 160, h: 46 }]; }
+  function arcadeButtons() { return [{ id: 'pairs', name: tn('זוגות'), x: W / 2 + 10, y: H * .2, w: 160, h: 46 }, { id: 'hide', name: tn('מחבואים'), x: W / 2 - 170, y: H * .2, w: 160, h: 46 }]; }
   const PAIR_FOODS = ['apple', 'pizza', 'fish', 'carrot', 'cake', 'icecream'];
   function cardRects() { const cols = 4, cw = Math.min(70, (W - 60) / 4.4), ch = cw * 1.2, x0 = W / 2 - (cols * (cw + 10) - 10) / 2, y0 = H * .34; return arcade.cards.map((c, i) => ({ i, x: x0 + (i % cols) * (cw + 10), y: y0 + Math.floor(i / cols) * (ch + 10), w: cw, h: ch })); }
   function hideSpots() { return [.15, .38, .62, .85].map((fx, i) => ({ i, x: W * fx, y: H * .8 })); }
@@ -4199,7 +4244,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (b) {
       arcade.mode = b.id;
       if (b.id === 'pairs') { const deck = [...PAIR_FOODS, ...PAIR_FOODS].map(food => ({ food, done: false })); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } arcade.cards = deck.slice(0, 12); arcade.open = []; arcade.found = 0; arcade.tries = 0; }
-      else { arcade.hide = { spot: Math.floor(Math.random() * 4), found: false, round: 1, peek: -1, peekUntil: 0 }; say('תספרו עד 3... מצאו אותי!', 1800); }
+      else { arcade.hide = { spot: Math.floor(Math.random() * 4), found: false, round: 1, peek: -1, peekUntil: 0 }; say(tn('תספרו עד 3... מצאו אותי!'), 1800); }
       sfx.pop(); return true;
     }
     if (arcade.mode === 'pairs') {
@@ -4209,7 +4254,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       if (arcade.open.length === 2) {
         const [a, b2] = arcade.open; arcade.tries++;
         if (arcade.cards[a].food === arcade.cards[b2].food) { arcade.cards[a].done = arcade.cards[b2].done = true; arcade.open = []; arcade.found++; sfx.coin();
-          if (arcade.cards.every(c => c.done)) { const prize = Math.max(4, 16 - arcade.tries); state.coins += prize; say(`מצאתם הכל ב-${arcade.tries} ניסיונות! +${prize} מטבעות`, 2600); sfx.tada(); track('memory'); track('game'); update(); arcade.mode = null; } }
+          if (arcade.cards.every(c => c.done)) { const prize = Math.max(4, 16 - arcade.tries); state.coins += prize; say(tl`מצאתם הכל ב-${arcade.tries} ניסיונות! +${prize} מטבעות`, 2600); sfx.tada(); track('memory'); track('game'); update(); arcade.mode = null; } }
         else setTimeout(() => { arcade.open = []; }, 800);
       }
       return true;
@@ -4219,10 +4264,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       const H2 = arcade.hide;
       if (s.i === H2.spot) {
         H2.found = true; H2.peek = s.i; H2.peekUntil = nowS() + 1.6; sfx.tada(); animalCall(); state.coins += 3; state.happy = clamp(state.happy + 6);
-        say(H2.round >= 3 ? 'מצאתם אותי 3 פעמים! +3 מטבעות' : 'מצאתם אותי! עוד סיבוב', 1800); track('hide');
+        say(H2.round >= 3 ? tn('מצאתם אותי 3 פעמים! +3 מטבעות') : tn('מצאתם אותי! עוד סיבוב'), 1800); track('hide');
         if (H2.round < 3) setTimeout(() => { arcade.hide = { spot: Math.floor(Math.random() * 4), found: false, round: H2.round + 1, peek: -1, peekUntil: 0 }; }, 1700); else setTimeout(() => { arcade.mode = null; track('game'); }, 1700);
         update();
-      } else { H2.peek = s.i; H2.peekUntil = nowS() + .8; say('לא כאן!', 900); }
+      } else { H2.peek = s.i; H2.peekUntil = nowS() + .8; say(tn('לא כאן!'), 900); }
       return true;
     }
     return false;
@@ -4249,16 +4294,16 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     ctx.fillStyle = '#E8455A'; circ(ctx, B.x, B.y, 14); ctx.fillStyle = '#FFFFFF'; ell(ctx, B.x - 3, B.y - 4, 5, 12, .4);
     // the pet runs to the ball, picks it up and brings it back to where it was
     if (B.landed && !B.carry && Math.abs(anim.petX - B.x) < 8) { B.carry = true; sfx.pop(); }
-    if (B.carry && Math.abs(anim.petX - decorBox(B.p).x) < 8) { anim.ball = null; state.happy = clamp(state.happy + 6); state.energy = clamp(state.energy - 2); say(pick(['הבאתי! עוד פעם!', 'תפסתי!', 'עוד! עוד!']), 1600); animalCall(); track('fetch'); update(); return null; }
+    if (B.carry && Math.abs(anim.petX - decorBox(B.p).x) < 8) { anim.ball = null; state.happy = clamp(state.happy + 6); state.energy = clamp(state.energy - 2); say(pick([tn('הבאתי! עוד פעם!'), tn('תפסתי!'), tn('עוד! עוד!')]), 1600); animalCall(); track('fetch'); update(); return null; }
     return B.landed && !B.carry ? B.x : B.carry ? decorBox(B.p).x : null; // where the pet should walk
   }
 
   // ================= kitchen: cooking with vegetables from the garden =================
   const RECIPES = [
-    { id: 'soup', name: 'מרק דלעת', needs: { pumpkin: 1, carrot: 1 }, hunger: 45, happy: 25 },
-    { id: 'salad', name: 'סלט', needs: { tomato: 1, carrot: 1 }, hunger: 35, happy: 20 },
-    { id: 'strawcake', name: 'עוגת תותים', needs: { strawberry: 2 }, hunger: 30, happy: 35 },
-    { id: 'sauce', name: 'פסטה ברוטב', needs: { tomato: 2 }, hunger: 50, happy: 20 },
+    { id: 'soup', name: tn('מרק דלעת'), needs: { pumpkin: 1, carrot: 1 }, hunger: 45, happy: 25 },
+    { id: 'salad', name: tn('סלט'), needs: { tomato: 1, carrot: 1 }, hunger: 35, happy: 20 },
+    { id: 'strawcake', name: tn('עוגת תותים'), needs: { strawberry: 2 }, hunger: 30, happy: 35 },
+    { id: 'sauce', name: tn('פסטה ברוטב'), needs: { tomato: 2 }, hunger: 50, happy: 20 },
   ];
   FOOD_ART.soup = c => { c.fillStyle = '#FFFFFF'; ell(c, 0, 4, 18, 9); c.fillStyle = '#F28C38'; ell(c, 0, 1, 15, 6); c.fillStyle = '#3E9C46'; circ(c, -4, 0, 2); circ(c, 5, 2, 2); c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -2, -12, 3, 6); ell(c, 5, -14, 2, 5); };
   FOOD_ART.salad = c => { c.fillStyle = '#FFFFFF'; ell(c, 0, 4, 18, 9); for (const [x, y, col] of [[-8, 0, '#5DB04F'], [6, -1, '#7EE08A'], [0, -3, '#E2373F'], [-3, 2, '#F08A24'], [9, 2, '#E2373F']]) { c.fillStyle = col; circ(c, x, y, 4.5); } };
@@ -4267,7 +4312,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   const canCook = R => Object.entries(R.needs).every(([k, n]) => (basket()[k] || 0) >= n);
   function potRect(L) { return { x: L.fx + L.fw + 18, y: Math.max(80, L.fy + 24), w: 60, h: 40 }; }
   function drawPot(c, L, time) {
-    const p = potRect(L); c.fillStyle = "#9A6A3E"; c.fillRect(p.x - 14, p.y + p.h, p.w + 28, 8); c.fillStyle = "#23213D"; c.textAlign = "center"; c.font = "700 13px Fredoka, Rubik, sans-serif"; c.fillText("לבשל", p.x + p.w / 2, p.y + p.h + 24);
+    const p = potRect(L); c.fillStyle = "#9A6A3E"; c.fillRect(p.x - 14, p.y + p.h, p.w + 28, 8); c.fillStyle = "#23213D"; c.textAlign = "center"; c.font = "700 13px Fredoka, Rubik, sans-serif"; c.fillText(tn("לבשל"), p.x + p.w / 2, p.y + p.h + 24);
     c.fillStyle = '#5A5F6E'; rrect(c, p.x, p.y, p.w, p.h, 10, '#5A5F6E'); c.fillStyle = '#3E4250'; c.fillRect(p.x - 8, p.y + 8, 8, 6); c.fillRect(p.x + p.w, p.y + 8, 8, 6);
     c.fillStyle = '#7A7F8E'; ell(c, p.x + p.w / 2, p.y, p.w / 2 + 4, 6);
     c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 3; i++) ell(c, p.x + 14 + i * 16, p.y - 10 - ((time * 20 + i * 9) % 20), 4, 7);
@@ -4285,12 +4330,12 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         sfx.tada(); track('cook'); save();
       }, { disabled: !canCook(R), priceText: need }));
     }
-    $('kMenu').querySelector('h2').textContent = 'מה נבשל? (מירקות מהגינה)';
+    $('kMenu').querySelector('h2').textContent = tn('מה נבשל? (מירקות מהגינה)');
     $('kMenu').hidden = false;
   }
 
   // ================= wardrobe: photo booth and saved outfits =================
-  function closetExtraButtons() { const w = Math.min(120, closetBox().x0 - 28); return [{ id: 'photo', name: 'צילום', x: 14, y: H * .2, w, h: 38 }, { id: 'outfits', name: 'תלבושות', x: 14, y: H * .2 + 46, w, h: 38 }]; }
+  function closetExtraButtons() { const w = Math.min(120, closetBox().x0 - 28); return [{ id: 'photo', name: tn('צילום'), x: 14, y: H * .2, w, h: 38 }, { id: 'outfits', name: tn('תלבושות'), x: 14, y: H * .2 + 46, w, h: 38 }]; }
   function drawClosetExtras(time) {
     ctx.textAlign = 'center'; ctx.font = '700 15px Fredoka, Rubik, sans-serif';
     for (const b of closetExtraButtons()) { rrect(ctx, b.x, b.y, b.w, b.h, 19, '#FFFFFF'); ctx.fillStyle = '#23213D'; ctx.fillText(b.name, b.x + b.w / 2, b.y + 25); }
@@ -4302,19 +4347,19 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     for (let i = 0; i < 8; i++) star(c, hash(i) * 180, hash(i + 3) * 70, 4, 'rgba(255,255,255,.7)');
     drawAnimal(c, 90, 170, { animal: state.animal, color: state.color, scale: 1, stage: stageIdx(ageDay()), time: 0, mood: 95, clean: 100, happy: 100, wear: state.wear, breath: 0, bob: 0 });
     const P = (state.photos = state.photos || []); P.unshift(cvs.toDataURL('image/jpeg', .72)); if (P.length > 12) P.length = 12;
-    anim.flashUntil = nowS() + .4; sfx.pop(); say('צילום! התמונה נשמרה באלבום', 2200); track('photo'); save();
+    anim.flashUntil = nowS() + .4; sfx.pop(); say(tn('צילום! התמונה נשמרה באלבום'), 2200); track('photo'); save();
   }
   function outfitsPanel(sh) {
-    sh.append(sheetHead('תלבושות שמורות'));
+    sh.append(sheetHead(tn('תלבושות שמורות')));
     const O = (state.outfits = state.outfits || [null, null, null]);
     const g = document.createElement('div'); g.className = 'items';
     O.forEach((o, i) => {
-      g.append(itemButton(o ? `תלבושת ${i + 1}` : `מקום ${i + 1} ריק`, 0, c => drawAnimal(c, 36, 70, { animal: state.animal, color: state.color, scale: .4, stage: 2, time: 0, mood: 80, clean: 100, happy: 80, wear: o || {}, breath: 0, bob: 0 }),
-        () => { if (o) { state.wear = { hat: null, neck: null, glasses: null, body: null, back: null, feet: null, ...o }; say('החלפתי תלבושת!', 1500); sfx.pop(); update(); openSheet('outfits'); } }, { priceText: o ? 'ללבוש' : '—', disabled: !o }));
+      g.append(itemButton(o ? tl`תלבושת ${i + 1}` : tl`מקום ${i + 1} ריק`, 0, c => drawAnimal(c, 36, 70, { animal: state.animal, color: state.color, scale: .4, stage: 2, time: 0, mood: 80, clean: 100, happy: 80, wear: o || {}, breath: 0, bob: 0 }),
+        () => { if (o) { state.wear = { hat: null, neck: null, glasses: null, body: null, back: null, feet: null, ...o }; say(tn('החלפתי תלבושת!'), 1500); sfx.pop(); update(); openSheet('outfits'); } }, { priceText: o ? tn('ללבוש') : '—', disabled: !o }));
     });
     sh.append(g);
     const row = document.createElement('div'); row.className = 'drive-btns';
-    O.forEach((o, i) => { const b = document.createElement('button'); b.className = 'close'; b.textContent = `לשמור במקום ${i + 1}`; b.onclick = () => { O[i] = { ...state.wear }; save(); sfx.coin(); openSheet('outfits'); }; row.append(b); });
+    O.forEach((o, i) => { const b = document.createElement('button'); b.className = 'close'; b.textContent = tl`לשמור במקום ${i + 1}`; b.onclick = () => { O[i] = { ...state.wear }; save(); sfx.coin(); openSheet('outfits'); }; row.append(b); });
     sh.append(row);
   }
 
@@ -4346,9 +4391,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   }
   // holidays (dates for the next couple of years)
   const HOLIDAYS = [
-    ['hanukkah', 'חנוכה שמח!', '2026-12-04', '2026-12-12'], ['purim', 'פורים שמח!', '2027-03-22', '2027-03-24'], ['pesach', 'חג פסח שמח!', '2027-04-21', '2027-04-29'],
-    ['rosh', 'שנה טובה!', '2027-10-01', '2027-10-04'], ['hanukkah', 'חנוכה שמח!', '2027-12-24', '2028-01-01'], ['purim', 'פורים שמח!', '2028-03-11', '2028-03-13'],
-    ['pesach', 'חג פסח שמח!', '2028-04-10', '2028-04-18'], ['rosh', 'שנה טובה!', '2028-09-20', '2028-09-23'],
+    ['hanukkah', tn('חנוכה שמח!'), '2026-12-04', '2026-12-12'], ['purim', tn('פורים שמח!'), '2027-03-22', '2027-03-24'], ['pesach', tn('חג פסח שמח!'), '2027-04-21', '2027-04-29'],
+    ['rosh', tn('שנה טובה!'), '2027-10-01', '2027-10-04'], ['hanukkah', tn('חנוכה שמח!'), '2027-12-24', '2028-01-01'], ['purim', tn('פורים שמח!'), '2028-03-11', '2028-03-13'],
+    ['pesach', tn('חג פסח שמח!'), '2028-04-10', '2028-04-18'], ['rosh', tn('שנה טובה!'), '2028-09-20', '2028-09-23'],
   ];
   function holidayToday() {
     const d = new Date(), key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -4356,7 +4401,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const day = Math.round((new Date(key) - new Date(h[2])) / 86400000) + 1;
     return { id: h[0], hello: h[1], day };
   }
-  const HOLIDAY_FOOD = { hanukkah: ['donut', 'סופגנייה'], purim: ['hamantash', 'אוזן המן'], pesach: ['matzah', 'מצה'], rosh: ['apple', 'תפוח בדבש'] };
+  const HOLIDAY_FOOD = { hanukkah: ['donut', tn('סופגנייה')], purim: ['hamantash', tn('אוזן המן')], pesach: ['matzah', tn('מצה')], rosh: ['apple', tn('תפוח בדבש')] };
   FOOD_ART.hamantash = c => { poly(c, [[0, -14], [14, 10], [-14, 10]], '#E2B36B'); poly(c, [[0, -6], [6, 5], [-6, 5]], '#5B3A22'); };
   FOOD_ART.matzah = c => { c.fillStyle = '#F0D9A8'; c.fillRect(-15, -12, 30, 24); c.fillStyle = '#C9A266'; for (let x = -11; x < 14; x += 5) for (let y = -8; y < 10; y += 5) circ(c, x, y, 1); };
   function drawHolidayHome(time) {
@@ -4391,12 +4436,12 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const E = state.egg; if (!E || world !== 'home') return false;
     const p = eggPos(); if (Math.hypot(x - p.x, y - (p.y - 22)) > 30) return false;
     const today2 = new Date().toDateString();
-    if (E.last === today2) { say('הביצה כבר חמה היום. נחמם אותה שוב מחר!', 2200); return true; }
+    if (E.last === today2) { say(tn('הביצה כבר חמה היום. נחמם אותה שוב מחר!'), 2200); return true; }
     E.warm++; E.last = today2; sfx.pop(); burst(p.x, p.y - 30, 'heart', 5);
     if (E.warm >= 3) {
       const u = unlocks(); u.unicorn = true; saveUnlocks(u); state.egg = null;
-      burst(p.x, p.y - 30, 'spark', 30); sfx.tada(); toast('בקעה חד-קרן! 🦄'); say('הביצה בקעה! חד-קרן חדשה מחכה לכם ב"החלפת חיה"', 4500); track('unicorn');
-    } else say(`חיממתם את הביצה (${E.warm}/3). חוזרים מחר!`, 2400);
+      burst(p.x, p.y - 30, 'spark', 30); sfx.tada(); toast(tn('בקעה חד-קרן! 🦄')); say(tn('הביצה בקעה! חד-קרן חדשה מחכה לכם ב"החלפת חיה"'), 4500); track('unicorn');
+    } else say(tl`חיממתם את הביצה (${E.warm}/3). חוזרים מחר!`, 2400);
     save(); return true;
   }
   // the unicorn: same body shape as the others, with a golden horn and a rainbow mane and tail
@@ -4437,7 +4482,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const wOld = walker(old), wNew = walker(m); const ox = anim.petX; anim.petX = wNew.x; wOld.x = ox ?? wOld.x; wOld.tx = wOld.x;
     state = m; m.lastSeen = Date.now(); petKey(m); petKey(old);
     anim.ball = null; anim.ballTarget = null;
-    say(pick([`עכשיו אני איתך! ${m.name}`, `יש! ${m.name} בא איתך`, `${m.name} פה!`]), 1800); animalCall(); sfx.pop();
+    say(pick([tl`עכשיו אני איתך! ${m.name}`, tl`יש! ${m.name} בא איתך`, tl`${m.name} פה!`]), 1800); animalCall(); sfx.pop();
     update();
   }
   function moodOf(p) { return (p.hunger + p.happy + p.energy + p.clean) / 4; }
@@ -4482,10 +4527,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!sp) return false;
     const me = anim.spot; if (me && !state.sleeping && Math.hypot(x - me.x, y - (me.y - 46 * me.sc * 1.2)) < 46 * me.sc * 1.1) return false; // tapping the pet standing in front of the bed pets it
     const who = spotOwner(sp.key);
-    if (who && who !== state) { who.sleeping = false; who.spot = null; say(`${who.name} התעורר! עכשיו מישהו אחר יכול לישון שם`, 2200); sfx.pop(); update(); return true; }
+    if (who && who !== state) { who.sleeping = false; who.spot = null; say(tl`${who.name} התעורר! עכשיו מישהו אחר יכול לישון שם`, 2200); sfx.pop(); update(); return true; }
     if (who === state) { state.spot = null; toggleBed(); return true; }
     if (game) return true;
-    closeSheet(); state.sleeping = true; state.spot = sp.key; say('לילה טוב...', 1600); update(); return true;
+    closeSheet(); state.sleeping = true; state.spot = sp.key; say(tn('לילה טוב...'), 1600); update(); return true;
   }
 
   // ---- drawing the other pets at home, with little signs of what they need
@@ -4538,9 +4583,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   // ---- adopting another pet (500 coins)
   let adoptPick = null;
   function adoptPanel(sh) {
-    sh.append(sheetHead(adoptPick ? `איזה צבע ל${ANIMALS[adoptPick].label}?` : `חבר חדש לבית (${housePets().length}/${HOUSE_MAX})`));
+    sh.append(sheetHead(adoptPick ? tl`איזה צבע ל${ANIMALS[adoptPick].label}?` : tl`חבר חדש לבית (${housePets().length}/${HOUSE_MAX})`));
     const fam = familyOf(state.animal), g = document.createElement('div'); g.className = 'items';
-    if (housePets().length >= HOUSE_MAX) { const p = document.createElement('p'); p.textContent = 'הבית מלא! יש כבר 3 חיות.'; p.style.margin = '8px 4px'; sh.append(p); return; }
+    if (housePets().length >= HOUSE_MAX) { const p = document.createElement('p'); p.textContent = tn('הבית מלא! יש כבר 3 חיות.'); p.style.margin = '8px 4px'; sh.append(p); return; }
     if (adoptPick) { // step 2: pick a color
       const A = ANIMALS[adoptPick];
       for (const col of A.colors) g.append(itemButton(A.label, ADOPT_PRICE, c => drawAnimal(c, 36, 68, { animal: adoptPick, color: col, scale: .38, stage: 0, time: 0, mood: 90, clean: 100, happy: 90, wear: {}, breath: 0, bob: 0 }),
@@ -4556,7 +4601,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const saved = loadPets();
     for (const [k, p] of Object.entries(saved)) {
       if (!p || familyOf(p.animal) !== fam) continue;
-      g.append(itemButton(`${p.name} (גיל ${p.playDays || 1})`, ADOPT_PRICE, c => drawAnimal(c, 36, 68, { animal: p.animal, color: p.color, scale: .38, stage: stageIdx(p.playDays || 1), time: 0, mood: 90, clean: 100, happy: 90, wear: p.wear || {}, breath: 0, bob: 0 }),
+      g.append(itemButton(tl`${p.name} (גיל ${p.playDays || 1})`, ADOPT_PRICE, c => drawAnimal(c, 36, 68, { animal: p.animal, color: p.color, scale: .38, stage: stageIdx(p.playDays || 1), time: 0, mood: 90, clean: 100, happy: 90, wear: p.wear || {}, breath: 0, bob: 0 }),
         () => { const all = loadPets(); delete all[k]; savePets(all); state.coins += p.coins || 0; adopt(p); }, { disabled: state.coins < ADOPT_PRICE }));
     }
     sh.append(g);
@@ -4570,14 +4615,14 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     house().mates.push(p); adoptPick = null;
     closeSheet(); if (world !== 'home') enterWorld('home');
     const w = walker(p), [a] = walkArea(); w.x = W + 40; w.tx = a + 40; // walks in from the side
-    sfx.tada(); burst(W * .7, groundY() - 60, 'heart', 12); toast(`${p.name} הצטרף לבית! 🏠`); track('adopt'); update();
+    sfx.tada(); burst(W * .7, groundY() - 60, 'heart', 12); toast(tl`${p.name} הצטרף לבית! 🏠`); track('adopt'); update();
   }
 
   // once a day: holiday greeting and gift, and the mystery egg shows up
   function dailyExtras() {
     if (!state) return; maybeEgg();
     const h = holidayToday(), key = h ? h.id + new Date().getFullYear() + '-' + h.day : '';
-    if (h && state.holidaySeen !== key) { state.holidaySeen = key; state.coins += 10; setTimeout(() => toast(h.hello + ' מתנת חג: 10 מטבעות'), 900); save(); }
+    if (h && state.holidaySeen !== key) { state.holidaySeen = key; state.coins += 10; setTimeout(() => toast(h.hello + tn(' מתנת חג: 10 מטבעות')), 900); save(); }
   }
 
   // ================= the dragon family: dinosaur, lava monster, phoenix, crystal serpent =================
@@ -5288,7 +5333,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function closeJump() { $('jumpg').hidden = true; jumpg = null; update(); }
   $('jumpClose').onclick = () => { if (jumpg && !jumpg.over && jumpg.started) finishJump(); closeJump(); };
   $('jumpHome').onclick = closeJump;
-  $('jumpAgain').onclick = () => { if (state.energy < 15) { closeJump(); say('אני עייף מדי. אולי קודם לישון?'); return; } openJump(); };
+  $('jumpAgain').onclick = () => { if (state.energy < 15) { closeJump(); say(tn('אני עייף מדי. אולי קודם לישון?')); return; } openJump(); };
   window.addEventListener('resize', () => { if (jumpg) jumpLayout(); });
   const jumpX = e => { const r = jcv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * jumpg.w; };
   jcv.addEventListener('pointerdown', e => {
@@ -5316,10 +5361,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function finishJump() {
     const J = jumpg; J.over = nowS(); J.target = null; J.keys = 0; track('game'); trackBest('jumpBest', J.top);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + Math.floor(J.top / 10))); update();
-    $('jumpEndTitle').textContent = J.top >= 150 ? 'וואו! עד השמיים!' : J.top >= 50 ? 'כל הכבוד!' : 'אופס! נפלנו';
+    $('jumpEndTitle').textContent = J.top >= 150 ? tn('וואו! עד השמיים!') : J.top >= 50 ? tn('כל הכבוד!') : tn('אופס! נפלנו');
     $('jumpEndScore').textContent = J.top;
     $('jumpEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
-    $('jumpEndCoins').append(coin, document.createTextNode(`+${J.stars * 10} מטבעות`));
+    $('jumpEndCoins').append(coin, document.createTextNode(tl`+${J.stars * 10} מטבעות`));
     animalCall(); const a = audio(); if (a) tone(180, a.currentTime, .35, 'triangle', .12, .5);
   }
   function drawJump(dt, time) {
@@ -5398,9 +5443,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!J.started) {
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '700 22px Fredoka, Rubik, sans-serif';
       c.strokeStyle = 'rgba(40,80,40,.5)'; c.lineWidth = 4;
-      c.strokeText('לחצו כדי לקפוץ!', w / 2, h * .2); c.fillText('לחצו כדי לקפוץ!', w / 2, h * .2);
+      c.strokeText(tn('לחצו כדי לקפוץ!'), w / 2, h * .2); c.fillText(tn('לחצו כדי לקפוץ!'), w / 2, h * .2);
       c.font = '600 17px Fredoka, Rubik, sans-serif';
-      c.strokeText('הזיזו את האצבע ימינה ושמאלה', w / 2, h * .2 + 30); c.fillText('הזיזו את האצבע ימינה ושמאלה', w / 2, h * .2 + 30);
+      c.strokeText(tn('הזיזו את האצבע ימינה ושמאלה'), w / 2, h * .2 + 30); c.fillText(tn('הזיזו את האצבע ימינה ושמאלה'), w / 2, h * .2 + 30);
       hintRing(c, J.x, J.y - J.camY - u * 1.3, 46, time, 'rgba(255,255,255,.9)');
     }
   }
@@ -5426,7 +5471,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       if (kind === 'chase') { wa.fast = 2.2; wb.fast = 2.6; wa.tx = Math.abs(wa.x - lo) > Math.abs(wa.x - hi) ? lo : hi; }
       if (kind === 'ball') { const left = wa.x < wb.x; wa.tx = left ? lo + 20 : hi - 20; wb.tx = left ? hi - 20 : lo + 20; }
       if (kind === 'hug') { const mid = Math.max(lo + 30, Math.min(hi - 30, (wa.x + wb.x) / 2)), sg = wa.x < wb.x ? 1 : -1; hplay.mid = mid; wa.tx = mid - sg * petU(a) * .75; wb.tx = mid + sg * petU(b) * .75; }
-      if (a === state || b === state) say(kind === 'chase' ? 'בוא נשחק תופסת!' : kind === 'hug' ? 'בוא לחיבוק!' : 'תתפוס!', 1800);
+      if (a === state || b === state) say(kind === 'chase' ? tn('בוא נשחק תופסת!') : kind === 'hug' ? tn('בוא לחיבוק!') : tn('תתפוס!'), 1800);
       return;
     }
     const P = hplay, wa = walker(P.a), wb = walker(P.b);
@@ -5438,7 +5483,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
       wb.tx = Math.max(lo, Math.min(hi, wa.x - dir * petU(P.a) * 1.1));
       if (P.legs >= 3 || P.t > 12) {
         burst(wa.x, gy - petU(P.a) * 1.6, 'spark', 14); sfx.pop();
-        if (P.b === state || P.a === state) say(P.b === state ? 'תפסתי אותך!' : 'אוף, תפסו אותי!', 1800);
+        if (P.b === state || P.a === state) say(P.b === state ? tn('תפסתי אותך!') : tn('אוף, תפסו אותי!'), 1800);
         endPlay(true);
       }
     } else if (P.kind === 'hug') {
@@ -5486,23 +5531,23 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     menuGuardUntil = performance.now() + 600; openSheet('letter'); return true;
   }
   function letterPanel(sh) {
-    sh.append(sheetHead('מכתב מחבר 💌'));
+    sh.append(sheetHead(tn('מכתב מחבר 💌')));
     const ids = Object.keys(ANIMALS).filter(id => familyOf(id) !== familyOf(state.animal) && !ANIMALS[id].hidden);
     const id = pick(ids), A = ANIMALS[id], col = pick(A.colors), n = 20 + Math.floor(Math.random() * 21), me = state.name;
     const lines = [
-      `שלום ${me}! אני ${A.name} ה${A.label}. שמעתי שאתה חבר ממש טוב, אז שלחתי לך מתנה!`,
-      `היי ${me}! כאן ${A.name}. היום שיחקתי המון, וחשבתי עליך 😊`,
-      `${A.name} כאן! אצלנו יש ${A.foodName} טעים. שלחתי לך מטבעות, שגם אתה תקנה משהו טעים!`,
-      `${me}, מתי תבוא לבקר? אני מחכה לך! חיבוק גדול, ${A.name} ה${A.label}`,
+      tl`שלום ${me}! אני ${A.name} ה${A.label}. שמעתי שאתה חבר ממש טוב, אז שלחתי לך מתנה!`,
+      tl`היי ${me}! כאן ${A.name}. היום שיחקתי המון, וחשבתי עליך 😊`,
+      tl`${A.name} כאן! אצלנו יש ${A.foodName} טעים. שלחתי לך מטבעות, שגם אתה תקנה משהו טעים!`,
+      tl`${me}, מתי תבוא לבקר? אני מחכה לך! חיבוק גדול, ${A.name} ה${A.label}`,
     ];
     const box = document.createElement('div'); box.className = 'letter';
     const c = document.createElement('canvas'); c.width = 240; c.height = 240; const cx = c.getContext('2d'); cx.scale(2, 2);
     drawAnimal(cx, 60, 116, { animal: id, color: col, scale: .7, stage: 1, time: 0, mood: 95, clean: 100, happy: 95, wear: {}, breath: 0, bob: 0 });
     const p = document.createElement('p'); p.textContent = pick(lines);
     const gift = document.createElement('div'); gift.className = 'fish-coins'; const coin = document.createElement('span'); coin.className = 'coin';
-    gift.append(coin, document.createTextNode(`+${n} מטבעות`));
-    const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = 'תודה!';
-    ok.onclick = () => { closeSheet(); say(pick(['איזה כיף לקבל מכתב!', `${A.name} חבר ממש טוב!`, 'אני אכתוב לו בחזרה!']), 2400); };
+    gift.append(coin, document.createTextNode(tl`+${n} מטבעות`));
+    const ok = document.createElement('button'); ok.className = 'primary'; ok.textContent = tn('תודה!');
+    ok.onclick = () => { closeSheet(); say(pick([tn('איזה כיף לקבל מכתב!'), tl`${A.name} חבר ממש טוב!`, tn('אני אכתוב לו בחזרה!')]), 2400); };
     box.append(c, p, gift, ok); sh.append(box);
     const lp = letterPos(); state.coins += n; state.lastLetter = today(); state.happy = clamp(state.happy + 5);
     sfx.tada(); burst(lp.x, lp.y, 'heart', 10); update();
@@ -5515,13 +5560,13 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!missYou || !state || party || world !== 'home' || state.sleeping || $('gameView').hidden) return;
     missYou = false;
     const w = walker(state); w.tx = W * .5; w.fast = 2.4; w.wait = 4; setTimeout(() => { w.fast = 1; }, 2500);
-    say(pick(['התגעגעתי אליך כל כך! 💕', 'איפה היית? חיכיתי לך!', 'יש! חזרת! אני הכי שמח בעולם!']), 3800);
+    say(pick([tn('התגעגעתי אליך כל כך! 💕'), tn('איפה היית? חיכיתי לך!'), tn('יש! חזרת! אני הכי שמח בעולם!')]), 3800);
     animalCall(); sfx.tada(); burst(anim.petX ?? W / 2, groundY() - 90, 'heart', 18); state.happy = clamp(state.happy + 15); update();
   }
   function bumpStreak() {
     const y = new Date(Date.now() - 864e5).toDateString();
     state.streak = state.streakDay === y ? (state.streak || 1) + 1 : 1; state.streakDay = today();
-    if (state.streak === BEST_FRIENDS) setTimeout(() => { toast(`${BEST_FRIENDS} ימים ברצף! עכשיו אתם חברים הכי טובים 👑`); sfx.tada(); }, 9000);
+    if (state.streak === BEST_FRIENDS) setTimeout(() => { toast(tl`${BEST_FRIENDS} ימים ברצף! עכשיו אתם חברים הכי טובים 👑`); sfx.tada(); }, 9000);
   }
   function drawBestCrown(x, y, time) {
     const b = Math.sin(time * 3) * 3;
@@ -5618,17 +5663,17 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const row1 = document.createElement('div'), row2 = document.createElement('div'); row1.className = row2.className = 'draw-row';
     for (const col of ART_COLORS) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'dot' + (col === drawg.color ? ' on' : '') + (col === '#FFFFFF' ? ' eraser' : '');
-      b.style.background = col; b.setAttribute('aria-label', col === '#FFFFFF' ? 'מחק' : 'צבע');
+      b.style.background = col; b.setAttribute('aria-label', col === '#FFFFFF' ? tn('מחק') : tn('צבע'));
       b.onclick = () => { drawg.color = col; buildDrawBar(); sfx.pop(); }; row1.append(b);
     }
-    for (const [s, r, name] of [[6, 4, 'מכחול דק'], [12, 7, 'מכחול בינוני'], [26, 12, 'מכחול עבה']]) {
+    for (const [s, r, name] of [[6, 4, tn('מכחול דק')], [12, 7, tn('מכחול בינוני')], [26, 12, tn('מכחול עבה')]]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tool size' + (drawg.size === s ? ' on' : ''); b.setAttribute('aria-label', name);
       const d = document.createElement('span'); d.style.width = d.style.height = r * 2 + 'px'; d.style.background = drawg.color === '#FFFFFF' ? '#9AA3B5' : drawg.color; b.append(d);
       b.onclick = () => { drawg.size = s; buildDrawBar(); sfx.pop(); }; row2.append(b);
     }
-    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'tool'; clr.textContent = '🗑️ דף חדש';
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'tool'; clr.textContent = tn('🗑️ דף חדש');
     clr.onclick = () => { const p = drawg.p; p.fillStyle = '#FFFFFF'; p.fillRect(0, 0, PAPER_W, PAPER_H); drawg.strokes = 0; artBlit(); sfx.pop(); };
-    const done = document.createElement('button'); done.type = 'button'; done.className = 'tool done'; done.textContent = '✔️ סיימתי';
+    const done = document.createElement('button'); done.type = 'button'; done.className = 'tool done'; done.textContent = tn('✔️ סיימתי');
     done.onclick = finishDraw;
     row2.append(clr, done); bar.append(row1, row2);
   }
@@ -5656,7 +5701,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     closeDraw();
     const sp = anim.spot || { x: W * .26, y: H * .84, sc: 1 };
     burst(sp.x, sp.y - 46 * sp.sc * 2.6, 'spark', 22); sfx.tada(); animalCall();
-    say(pick(['וואו! איזה ציור יפה! אני תולה אותו בבית!', 'אני הכי אוהב את הצבעים! זה הולך לקיר בבית!', 'יצירת אמנות! תלינו אותה בבית 🖼️']), 4000);
+    say(pick([tn('וואו! איזה ציור יפה! אני תולה אותו בבית!'), tn('אני הכי אוהב את הצבעים! זה הולך לקיר בבית!'), tn('יצירת אמנות! תלינו אותה בבית 🖼️')]), 4000);
   }
 
   // ================= winter and Hanukkah: the dreidel and a snowman =================
@@ -5703,11 +5748,11 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function dreidelResult(D) {
     const [l, n] = DREIDEL[D.res], p = dreidelPos();
     state.coins += n; track('dreidel'); if (l === 'ג') track('gimel');
-    say({ 'נ': 'נ\'! נס! הפעם בלי מטבעות. עוד סיבוב?', 'ג': 'ג\'! גדול! קיבלנו 20 מטבעות! 🎉', 'ה': 'ה\'! היה! 10 מטבעות!', 'פ': 'פ\'! פה! מטבע אחד' }[l], 3000);
+    say({ 'נ': tn('נ\'! נס! הפעם בלי מטבעות. עוד סיבוב?'), 'ג': tn('ג\'! גדול! קיבלנו 20 מטבעות! 🎉'), 'ה': tn('ה\'! היה! 10 מטבעות!'), 'פ': tn('פ\'! פה! מטבע אחד') }[l], 3000);
     if (n) { sfx.coin(); burst(p.x, p.y - 30, 'spark', n >= 20 ? 24 : 10); }
     if (l === 'ג') { sfx.tada(); animalCall(); state.happy = clamp(state.happy + 6); }
     const left = DREIDEL_SPINS - spinsToday();
-    if (!left) setTimeout(() => toast('הסביבון נח עד מחר 🕎'), 3200);
+    if (!left) setTimeout(() => toast(tn('הסביבון נח עד מחר 🕎')), 3200);
     update();
   }
   function dreidelDown(x, y) {
@@ -5715,16 +5760,16 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const p = dreidelPos(); if (Math.hypot(x - p.x, y - (p.y - 24)) > 40) return false;
     if (dreidel) return true;
     const n = spinsToday();
-    if (n >= DREIDEL_SPINS) { say('הסביבון עייף להיום. נסובב שוב מחר! 🕎', 2400); return true; }
+    if (n >= DREIDEL_SPINS) { say(tn('הסביבון עייף להיום. נסובב שוב מחר! 🕎'), 2400); return true; }
     state.dreidelDay = today(); state.dreidelSpins = n + 1;
     dreidel = { t0: nowS(), ph: 0, res: Math.floor(Math.random() * 4), done: false };
-    sfx.pop(); say(pick(['סביבון סוב סוב סוב!', 'נראה מה ייצא...', 'הוא מסתובב!']), 1800);
+    sfx.pop(); say(pick([tn('סביבון סוב סוב סוב!'), tn('נראה מה ייצא...'), tn('הוא מסתובב!')]), 1800);
     if (!state.sleeping) { const w = walker(state); w.tx = Math.min(W - 40, p.x + 70); w.wait = 5; } // the pet comes to watch
     return true;
   }
 
   // ---- 3. a snowman in the yard on snowy days: tap the pile of snow, piece after piece
-  const SNOW_STEPS = ['מגלגלים כדור גדול!', 'עוד כדור, קצת יותר קטן!', 'ועכשיו ראש!', 'עיניים ואף גזר!', 'כפתורים וצעיף חם!', 'וכובע! איש שלג מושלם! ⛄'];
+  const SNOW_STEPS = [tn('מגלגלים כדור גדול!'), tn('עוד כדור, קצת יותר קטן!'), tn('ועכשיו ראש!'), tn('עיניים ואף גזר!'), tn('כפתורים וצעיף חם!'), tn('וכובע! איש שלג מושלם! ⛄')];
   const snowDay = () => weatherToday() === 'snow';
   const snowmanPos = () => ({ x: Math.min(W - 150, W * .66), y: groundY() + 8 });
   function snowman() { if (!state.snowman || state.snowman.day !== today()) state.snowman = { day: today(), n: 0, at: 0 }; return state.snowman; }
@@ -5752,9 +5797,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     const S = snowman(), p = snowmanPos();
     const onPile = Math.hypot(x - (p.x - 52), y - (p.y - 8)) < 40, onMan = S.n && Math.abs(x - p.x) < 44 && y > p.y - 140 && y < p.y + 10;
     if (!onPile && !onMan) return false;
-    if (S.n >= SNOW_STEPS.length) { say(pick(['הוא כל כך יפה!', 'ברררר, קר לו!', 'איש השלג שלנו הכי יפה!']), 2000); sfx.pop(); return true; }
+    if (S.n >= SNOW_STEPS.length) { say(pick([tn('הוא כל כך יפה!'), tn('ברררר, קר לו!'), tn('איש השלג שלנו הכי יפה!')]), 2000); sfx.pop(); return true; }
     S.n++; S.at = nowS(); say(SNOW_STEPS[S.n - 1], 2200); sfx.pop(); burst(p.x, p.y - 40, 'spark', 4);
-    if (S.n === SNOW_STEPS.length) { state.coins += 10; state.happy = clamp(state.happy + 10); track('snowman'); sfx.tada(); animalCall(); burst(p.x, p.y - 80, 'heart', 14); setTimeout(() => toast('בניתם איש שלג! +10 מטבעות ⛄'), 1200); }
+    if (S.n === SNOW_STEPS.length) { state.coins += 10; state.happy = clamp(state.happy + 10); track('snowman'); sfx.tada(); animalCall(); burst(p.x, p.y - 80, 'heart', 14); setTimeout(() => toast(tn('בניתם איש שלג! +10 מטבעות ⛄')), 1200); }
     update(); return true;
   }
 
@@ -6114,7 +6159,7 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function closeRocket() { $('rocketg').hidden = true; rocketg = null; update(); }
   $('rocketClose').onclick = () => { if (rocketg && !rocketg.over && rocketg.started) finishRocket(); closeRocket(); };
   $('rocketHome').onclick = closeRocket;
-  $('rocketAgain').onclick = () => { if (state.energy < 15) { closeRocket(); say('אני עייף מדי. אולי קודם לישון?'); return; } openRocket(); };
+  $('rocketAgain').onclick = () => { if (state.energy < 15) { closeRocket(); say(tn('אני עייף מדי. אולי קודם לישון?')); return; } openRocket(); };
   window.addEventListener('resize', () => { if (rocketg) rocketLayout(); });
   const rocketX = e => { const r = rcv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * rocketg.w; };
   rcv.addEventListener('pointerdown', e => {
@@ -6141,10 +6186,10 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   function finishRocket() {
     const R = rocketg; R.over = nowS(); R.tx = null; R.keys = 0; track('game'); trackBest('rocketBest', R.dist | 0);
     state.energy = clamp(state.energy - 8); state.happy = clamp(state.happy + Math.min(12, 3 + Math.floor(R.dist / 50))); update();
-    $('rocketEndTitle').textContent = R.dist >= 500 ? 'וואו! עד הכוכבים!' : R.dist >= 150 ? 'טיסה מעולה!' : 'בום! נגמרו הלבבות';
+    $('rocketEndTitle').textContent = R.dist >= 500 ? tn('וואו! עד הכוכבים!') : R.dist >= 150 ? tn('טיסה מעולה!') : tn('בום! נגמרו הלבבות');
     $('rocketEndScore').textContent = R.dist | 0;
     $('rocketEndCoins').innerHTML = ''; const coin = document.createElement('span'); coin.className = 'coin';
-    $('rocketEndCoins').append(coin, document.createTextNode(`+${R.stars * 10} מטבעות`));
+    $('rocketEndCoins').append(coin, document.createTextNode(tl`+${R.stars * 10} מטבעות`));
     animalCall();
   }
   function paintAsteroid(c, x, y, r, a) {
@@ -6212,9 +6257,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     if (!R.started) {
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = '700 22px Fredoka, Rubik, sans-serif';
       c.strokeStyle = 'rgba(20,20,60,.6)'; c.lineWidth = 4;
-      c.strokeText('לחצו כדי להמריא!', w / 2, h * .2); c.fillText('לחצו כדי להמריא!', w / 2, h * .2);
+      c.strokeText(tn('לחצו כדי להמריא!'), w / 2, h * .2); c.fillText(tn('לחצו כדי להמריא!'), w / 2, h * .2);
       c.font = '600 17px Fredoka, Rubik, sans-serif';
-      c.strokeText('הזיזו את האצבע ימינה ושמאלה', w / 2, h * .2 + 30); c.fillText('הזיזו את האצבע ימינה ושמאלה', w / 2, h * .2 + 30);
+      c.strokeText(tn('הזיזו את האצבע ימינה ושמאלה'), w / 2, h * .2 + 30); c.fillText(tn('הזיזו את האצבע ימינה ושמאלה'), w / 2, h * .2 + 30);
       hintRing(c, R.x, ry - 10, 50, time, 'rgba(255,255,255,.9)');
     }
   }
@@ -6224,14 +6269,14 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
   const levelOf = xp => Math.floor(Math.sqrt((xp || 0) / 60)) + 1;
   function addXp(n) {
     const before = levelOf(state.xp); state.xp = (state.xp || 0) + n; const after = levelOf(state.xp);
-    if (after > before) { const prize = after * 10; state.coins += prize; toast(`עליתם לרמה ${after}! +${prize} מטבעות`); sfx.tada(); burst(W / 2, H * .4, 'spark', 24); }
+    if (after > before) { const prize = after * 10; state.coins += prize; toast(tl`עליתם לרמה ${after}! +${prize} מטבעות`); sfx.tada(); burst(W / 2, H * .4, 'spark', 24); }
   }
 
   // taps on the map and the places
   function placeDown(x, y, e) {
     if (world === 'map') {
       const p = PLACES.find(p => { const s = placeSpot(p); return Math.hypot(x - s.x, y - s.y) < 40; });
-      if (p) { if (ageDay() >= p.age) goPlace(p.id); else say(`${p.name} נפתח מגיל ${p.age}. עוד קצת!`, 2200); }
+      if (p) { if (ageDay() >= p.age) goPlace(p.id); else say(tl`${p.name} נפתח מגיל ${p.age}. עוד קצת!`, 2200); }
       return true;
     }
     if (world === 'garden') return gardenDown(x, y);
@@ -6377,11 +6422,11 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     game.stars = game.stars.filter(st => !st.got && (st.life -= dt) > 0);
     for (const st of game.stars) { ctx.globalAlpha = Math.min(1, st.life * 2); star(ctx, st.x, st.y, 18 + Math.sin(time * 10) * 2, '#FFC93C'); }
     ctx.globalAlpha = 1;
-    $('hud').textContent = `${game.caught} כוכבים · עוד ${Math.ceil(Math.max(0, game.t))} שניות`;
+    $('hud').textContent = tl`${game.caught} כוכבים · עוד ${Math.ceil(Math.max(0, game.t))} שניות`;
     if (game.t <= 0) {
       const c = game.caught; game = null; $('hud').hidden = true; track('game');
       state.energy = clamp(state.energy - 10); state.hunger = clamp(state.hunger - 6); state.clean = clamp(state.clean - 8); state.happy = clamp(state.happy + 6);
-      say(c >= 15 ? `וואו, ${c} כוכבים! אלופים!` : c >= 6 ? `תפסנו ${c} כוכבים, היה כיף!` : `תפסנו ${c}. ננסה שוב?`, 4000);
+      say(c >= 15 ? tl`וואו, ${c} כוכבים! אלופים!` : c >= 6 ? tl`תפסנו ${c} כוכבים, היה כיף!` : tl`תפסנו ${c}. ננסה שוב?`, 4000);
       sfx.tada(); update();
     }
   }
@@ -6454,14 +6499,14 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
         PX = D.x; footY = D.y; anim.petX = D.x; lifted = true;
         tilt = Math.max(-.6, Math.min(.6, -D.vx * .0007)) + Math.sin(time * 9) * .04;
         // up high for a while -> nausea
-        if (floorY - D.y > H * .38) { D.highFor = (D.highFor || 0) + dt; if (D.highFor > .8 && t > (anim.nauseaUntil || 0)) { anim.nauseaUntil = t + 2.6; say(pick(['יש לי בחילה! תורידו אותי', 'גבוה מדי... בחילה!', 'די! אני מפחד מגבהים']), 2400); animalCall(); } }
+        if (floorY - D.y > H * .38) { D.highFor = (D.highFor || 0) + dt; if (D.highFor > .8 && t > (anim.nauseaUntil || 0)) { anim.nauseaUntil = t + 2.6; say(pick([tn('יש לי בחילה! תורידו אותי'), tn('גבוה מדי... בחילה!'), tn('די! אני מפחד מגבהים')]), 2400); animalCall(); } }
         else D.highFor = 0;
       } else if (anim.fallY != null) {
         anim.fallV += 2000 * dt; anim.fallY += anim.fallV * dt; lifted = true;
         if (anim.fallY >= floorY) {
           const hard = anim.fallV > 700;
           anim.fallY = null; anim.squish = 1; lifted = false;
-          if (hard) { say(pick(['אאוץ\'!', 'בום! זה כאב...', 'אוי, נפלתי!']), 1800); const a2 = audio(); if (a2) tone(160, a2.currentTime, .2, 'triangle', .12, .6); }
+          if (hard) { say(pick([tn('אאוץ\'!'), tn('בום! זה כאב...'), tn('אוי, נפלתי!')]), 1800); const a2 = audio(); if (a2) tone(160, a2.currentTime, .2, 'triangle', .12, .6); }
           burst(PX, floorY, 'crumb', hard ? 8 : 3);
         } else footY = anim.fallY;
       }
@@ -6521,11 +6566,11 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     secs++;
     if (secs % 25 === 0 && !state.sleeping && !game) {
       const s = state;
-      if (sick()) say('אני לא מרגיש טוב... צריך תרופה');
-      else if (s.hunger < 30) say('אני רעב!');
-      else if (s.clean < 30) say('אני מלוכלך, אפשר מקלחת?');
-      else if (s.energy < 25) say('פיהוק... אני עייף');
-      else if (s.happy < 35) say('משעמם לי, בואו נשחק');
+      if (sick()) say(tn('אני לא מרגיש טוב... צריך תרופה'));
+      else if (s.hunger < 30) say(tn('אני רעב!'));
+      else if (s.clean < 30) say(tn('אני מלוכלך, אפשר מקלחת?'));
+      else if (s.energy < 25) say(tn('פיהוק... אני עייף'));
+      else if (s.happy < 35) say(tn('משעמם לי, בואו נשחק'));
     }
     render();
     if (secs % 5 === 0) save();
@@ -6550,6 +6595,9 @@ canvas:not(#artCv) { filter: brightness(1.07) saturate(1.18); } /* brighter, liv
     }
     else { $('chooseView').hidden = false; buildChoose(); }
     requestAnimationFrame(frame);
+    // just switched the language: back to the choose-a-pet screen, where the button is
+    let back = false; try { back = sessionStorage.getItem('pet-lang-choose') === '1'; sessionStorage.removeItem('pet-lang-choose'); } catch (e) {}
+    if (back && $('chooseView').hidden) $('resetBtn').click();
   }
   window.claude?.hot?.snapshot?.(() => ({ state }));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
